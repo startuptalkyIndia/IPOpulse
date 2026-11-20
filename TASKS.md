@@ -36,6 +36,8 @@
 - [ ] **IP-19** [QW/-/S] Fix `TASKS.md`: remove the stale CLI-login item, add IP-01..IP-05. Add one test for `clientIp()`.
 
 ## 🔲 To Do  (priority order — top = next)
+
+- [ ] **Embed widget builder (from ipoguru.in/ipo-widgets study, 2026-11-21, see COMMS):** upgrade `/embed` from one fixed GMP iframe to a small builder (rows, Mainboard/SME, light/dark, accent colour, live preview, copy snippet) via allow-listed query params on `/embed/gmp`; add subscription and allotment-date widgets from our own data; mandatory "Powered by IPOpulse" credit with links to our IPO pages (backlink/referral loop, fits IP-15); keep framing allowed only on `/embed/*`; confirm what usage logging the page promises vs does. Spec + different reviewer + tests; deploy only on a named go.
 - [ ] Other admin routes and pages (`api/admin/advisor`, `feature-flags`, `fyers-token`, `src/app/sup-min/*`, `api/digest/preview`) still trust the JWT role only; switch them to `isLiveAdmin()` from `src/lib/admin-live-guard.ts` (found 2026-11-21, branch ai-api-first-traps-20261121).
 - [ ] AI "api_first" admin mode built on branch `ai-api-first-20261121` (2026-11-21, not deployed): after deploy an admin picks it in /sup-min/ai-settings; needs a Next 16.4.6 bump before the server build (see COMMS).
 

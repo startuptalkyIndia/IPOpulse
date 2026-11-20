@@ -1,3 +1,21 @@
+## 2026-11-21 IST - Competitor follow-up: ipoguru.in/ipo-widgets (founder link). NOT built, NOT deployed.
+
+**Read in full (one page, no block):** a no-sign-up widget BUILDER. Three widgets (IPO GMP with trend line, IPO reviews = analyst consensus, IPO allotment), options: IPOs All/Mainboard/SME, rows 5/8/12, theme light/dark, colour picker to match the site, live preview with real data, copy-code as script (recommended, auto-height, no scrollbars) or iframe; paste guides for WordPress, Blogger, any site; fair-use rules (do: paste as is, credit is inside the widget; don't: hide or crop the "Data by IPO Guru" footer, edit figures, present GMP or reviews as advice); FAQ (free, update frequency, speed, credit, colours, official-ness). Stated: updates every few minutes. Their growth loop = a credit link inside every embedded widget, and the same credit is required on the API.
+
+**Ours today (`src/app/embed/page.tsx`, `/embed/gmp`):** one fixed iframe widget (GMP), static design, "Powered by IPOpulse" footer with `utm_source=embed` links, FAQ, mailto for custom requests, GMP refreshed when the job runs.
+
+| They have | We have | Best version for us |
+|---|---|---|
+| Builder with live preview and copy-code | a static snippet and a fixed design | small `/embed` builder: choose rows, Mainboard/SME, theme, accent colour; preview iframe; copy snippet (query params on the same `/embed/gmp` route, validated by allow-list) |
+| 3 widgets (GMP, reviews, allotment) | 1 (GMP) | add subscription (data already in `ipo_subscription`) and allotment-date widgets; a reviews widget only if the analyst-consensus idea is ever approved |
+| Auto-height script embed | iframe only, fixed height | optional script that resizes the iframe via postMessage; keep iframe as fallback |
+| Credit inside the widget, fair-use rules stated | credit footer exists, "fine to remove for non-commercial" | keep credit mandatory on every widget (growth loop), state the rules, add a visible link to IPOpulse IPO pages; drop the "removing is fine" line |
+| Light/dark + colour match | none | theme + accent params |
+
+**Why it matters:** the widget credit is the cheapest backlink and referral loop in this niche (fits TASKS IP-15 "no acquisition channel"). Cost is low: our route already exists and reads our own data. Risks to design for: iframe abuse and load (cache headers, rate limit by IP, allow-list params), clickjacking headers (the `/embed/*` route must allow framing while the rest of the site denies it), and no personal data collected (keep the current "anonymous" promise honest: we currently say we track usage; confirm what is actually logged).
+
+**Do not copy:** their page text, builder look, widget names or credit wording.
+
 ## 2026-11-21 IST — test: AI-settings admin guard fails closed when the DB read throws (branch ai-api-first-traps-20261121, not deployed)
 
 **Spec:** what = one test in `tests/unit/admin-ai-settings-guard.spec.ts`: with a valid superadmin token and `adminUser.findUnique` rejecting, GET and POST never return 200 (403 or an unhandled throw = 500). why = review note: fail-closed was true by code only. done-when = test passes; it would fail if the guard swallowed the error and returned true. out-of-scope = code changes, other admin routes, deploy. verify = vitest, tsc, build.
