@@ -51,7 +51,7 @@ describe("Plausible loader (consent-gated, our own server)", () => {
 
 describe("private paths", () => {
   it("admin, signed-in and token pages are private; public pages are not", () => {
-    for (const p of ["/sup-min","/sup-min/gmp","/api/search","/account/privacy","/advisor/wallet","/my/watchlist","/login","/signup"]) expect(isPrivatePath(p), p).toBe(true);
+    for (const p of ["/sup-min","/sup-min/gmp","/api/search","/account/privacy","/advisor/wallet","/my/watchlist","/embed","/embed/ipo","/login","/signup"]) expect(isPrivatePath(p), p).toBe(true);
     for (const p of ["/","/ipo","/privacy","/screener","/become-an-advisor","/mutual-funds"]) expect(isPrivatePath(p), p).toBe(false);
     expect(isPrivatePath("/sup-minx")).toBe(false);
   });
@@ -98,5 +98,12 @@ describe("GA4 is consent-gated too (it used to load from the layout with no cons
     expect(g).toContain('hasConsent("analytics")');
     expect(g).toContain("!gaId || !consented");
     expect(g).toContain("consent-updated");
+  });
+});
+
+describe("withdrawal is reachable", () => {
+  it("the footer has a Cookie settings link that re-opens the banner", () => {
+    expect(read("src/components/CookieSettingsLink.tsx")).toContain("openConsentSettings");
+    expect(read("src/components/Footer.tsx")).toContain("<CookieSettingsLink");
   });
 });

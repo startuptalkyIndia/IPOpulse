@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/CookieSettingsLink";
 
 const columns = [
   {
@@ -147,7 +148,10 @@ export function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-gray-200 flex flex-col sm:flex-row justify-between gap-2 text-xs text-gray-500">
-          <p>&copy; {new Date().getFullYear()} TalkyTools (IPOpulse). All rights reserved.</p>
+          <p>
+            &copy; {new Date().getFullYear()} TalkyTools (IPOpulse). All rights reserved. <span aria-hidden="true">·</span>{" "}
+            <CookieSettingsLink className="underline hover:text-indigo-600" />
+          </p>
           <p>
             Data sourced from BSE, NSE, SEBI, NSDL, AMFI. Not investment advice.
           </p>
