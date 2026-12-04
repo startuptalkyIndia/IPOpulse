@@ -92,6 +92,7 @@ export function EmbedBuilder() {
           <h2 className="text-base font-semibold text-gray-900">Copy + paste this HTML</h2>
           <button
             type="button"
+            aria-live="polite"
             onClick={copy}
             className="ml-auto inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
@@ -99,7 +100,7 @@ export function EmbedBuilder() {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="bg-gray-900 text-gray-100 rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre" data-testid="embed-snippet">
+        <pre tabIndex={0} className="bg-gray-900 text-gray-100 rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre" data-testid="embed-snippet">
           {snippet}
         </pre>
         <p className="text-xs text-gray-500 mt-2">

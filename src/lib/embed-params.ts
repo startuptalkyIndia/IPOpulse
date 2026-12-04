@@ -44,4 +44,4 @@ export function embedQuery(o: EmbedOptions): string {
 }
 
 /** Iframe height that fits header + N rows + footer, so no inner scrollbar. */
-export const embedHeight = (rows: number) => 96 + rows * 52;
+export const embedHeight = (rows: number) => 100 + rows * 60;
