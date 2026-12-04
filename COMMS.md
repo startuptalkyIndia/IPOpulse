@@ -3,7 +3,7 @@
 **Cause:** `us_adrs` has been "partial" every day since 2026-10-12 (9 updated, 3 errors; last success 2026-10-12). Yahoo answers "No data found, symbol may be delisted" for `TTM` (Tata Motors ADR), `WNS` and `IPRU`; the other nine return prices. The job counted the three as errors daily and its notes do not name symbols.
 
 **Done (user said go, 2026-12-04):** on the Hetzner production DB (`5.222.39.205`, container `ipopulse-postgres-1`; IPOpulse moved there from AWS on 2026-12-03) `update us_adr_listings set active=false where adr_symbol in ('TTM','WNS','IPRU')` -> 3 rows; now 9 active, 3 inactive. Soft flag, nothing deleted. **Rollback:** `update us_adr_listings set active=true where adr_symbol in ('TTM','WNS','IPRU')`.
-**Verify:** next run 16:30 UTC should be `success` with 9 updated, 0 errors.
+**Verified live:** 2026-12-04 16:30 UTC run = success, rows_in 9, rows_error 0, "ADR prices: 9 updated at USD/INR 92.96." (first clean run since 2026-10-12). Code fix (e0e22b7, 571eaed, reviewed, pushed) is NOT deployed.
 **Not done:** the AWS postgres container for IPOpulse is a stale copy; I did not touch it. Code fix still open (name failed symbols in notes; treat Yahoo "Not Found" as skipped, not error): needs review, and deploy only on a named go; note deploy tooling still targets AWS (`CLAUDE.md` server-move banner), so IPOpulse needs repointing before any deploy. `YTRA` is quoting about $0.77 and may be next.
 **State of the live copy:** Hetzner folder is at `fb25467`, 15 commits behind origin/main: the lot/issue-size fix, the next 16.4.6 bump, the AI api_first mode and the admin-guard fix are all NOT deployed.
 
