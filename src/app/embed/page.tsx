@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Code, Globe } from "lucide-react";
+import { ArrowLeft, Globe } from "lucide-react";
+import { EmbedBuilder } from "@/components/embed/EmbedBuilder";
 
 export const metadata: Metadata = {
   title: { absolute: "Embed IPOpulse on your blog or website — free GMP widget" },
@@ -8,16 +9,6 @@ export const metadata: Metadata = {
     "Embed live IPO GMP, subscription status, and allotment data on your blog or website. One iframe tag, free, no API key needed.",
   alternates: { canonical: "/embed" },
 };
-
-const snippet = `<iframe
-  src="https://ipopulse.talkytools.com/embed/gmp"
-  width="560"
-  height="380"
-  frameborder="0"
-  scrolling="no"
-  style="border:1px solid #e5e7eb;border-radius:8px;max-width:100%"
-  title="Live IPO GMP — IPOpulse"
-></iframe>`;
 
 export default function EmbedPage() {
   return (
@@ -37,35 +28,7 @@ export default function EmbedPage() {
         </p>
       </div>
 
-      {/* Live preview */}
-      <section>
-        <h2 className="text-base font-semibold text-gray-900 mb-2">Live preview</h2>
-        <div className="card p-0 overflow-hidden bg-gray-50 flex justify-center py-6">
-          <iframe
-            src="/embed/gmp"
-            width="560"
-            height="380"
-            frameBorder="0"
-            scrolling="no"
-            title="Live IPO GMP"
-            style={{ border: "1px solid #e5e7eb", borderRadius: 8, maxWidth: "100%" }}
-          />
-        </div>
-      </section>
-
-      {/* Snippet */}
-      <section>
-        <div className="flex items-center gap-2 mb-2">
-          <Code className="w-5 h-5 text-indigo-600" />
-          <h2 className="text-base font-semibold text-gray-900">Copy + paste this HTML</h2>
-        </div>
-        <pre className="bg-gray-900 text-gray-100 rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre">
-          {snippet}
-        </pre>
-        <p className="text-xs text-gray-500 mt-2">
-          Works in WordPress (HTML block), Ghost, Notion-style sites, plain HTML, Substack — anywhere &lt;iframe&gt; is allowed.
-        </p>
-      </section>
+      <EmbedBuilder />
 
       <section>
         <h2 className="text-base font-semibold text-gray-900 mb-2">FAQ</h2>
@@ -80,7 +43,7 @@ export default function EmbedPage() {
           </div>
           <div>
             <h3 className="font-semibold text-gray-900">Can I customize it?</h3>
-            <p className="text-gray-600 mt-1">For now, the design is fixed (clean, branded, fast). If you want a custom widget — different theme, different filter — drop us a line at <Link className="underline" href="/contact">Contact</Link>.</p>
+            <p className="text-gray-600 mt-1">Yes: choose the number of rows, Mainboard or SME, light or dark, and an accent colour above. For anything beyond that, drop us a line at <Link className="underline" href="/contact">Contact</Link>.</p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-900">Are backlinks allowed?</h3>
