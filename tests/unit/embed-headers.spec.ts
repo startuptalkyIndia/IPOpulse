@@ -21,6 +21,11 @@ describe("embed framing headers", () => {
     expect(h["X-Frame-Options"]).toBeUndefined();
     expect(h["Content-Security-Policy"]).toContain("frame-ancestors *");
   });
+  it("/embed/subscription is framable too", async () => {
+    const h = await headersFor("/embed/subscription");
+    expect(h["X-Frame-Options"]).toBeUndefined();
+    expect(h["Content-Security-Policy"]).toContain("frame-ancestors *");
+  });
   it("the rest of the site stays same-origin framing only", async () => {
     for (const p of ["/", "/ipo", "/sup-min", "/embed", "/embedded-news"]) {
       const h = await headersFor(p);

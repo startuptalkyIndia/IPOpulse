@@ -6,20 +6,23 @@ import { BG, EMBED_DEFAULTS, MIN_CONTRAST, contrast, embedHeight, embedQuery, ty
 
 const ORIGIN = "https://ipopulse.talkytools.com";
 
+type Widget = "gmp" | "subscription";
+
 export function EmbedBuilder() {
   const [o, setO] = useState<EmbedOptions>(EMBED_DEFAULTS);
+  const [widget, setWidget] = useState<Widget>("gmp");
   const [copied, setCopied] = useState(false);
   const q = embedQuery(o);
   const tooFaint = contrast(o.accent, BG[o.theme]) < MIN_CONTRAST;
   const h = embedHeight(o.rows);
   const snippet = `<iframe
-  src="${ORIGIN}/embed/gmp${q}"
+  src="${ORIGIN}/embed/${widget}${q}"
   width="560"
   height="${h}"
   frameborder="0"
   scrolling="no"
   style="border:1px solid ${o.theme === "dark" ? "#374151" : "#e5e7eb"};border-radius:8px;max-width:100%"
-  title="Live IPO GMP — IPOpulse"
+  title="${widget === "gmp" ? "Live IPO GMP" : "Live IPO subscription"} — IPOpulse"
 ></iframe>`;
 
   const copy = async () => {
@@ -37,7 +40,14 @@ export function EmbedBuilder() {
 
   return (
     <div className="space-y-6" data-testid="embed-builder">
-      <div className="card grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="card grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div>
+          <label className={label} htmlFor="eb-widget">Widget</label>
+          <select id="eb-widget" className={input} value={widget} onChange={(e) => setWidget(e.target.value as Widget)}>
+            <option value="gmp">GMP (live + upcoming)</option>
+            <option value="subscription">Subscription (open IPOs)</option>
+          </select>
+        </div>
         <div>
           <label className={label} htmlFor="eb-rows">Rows</label>
           <select id="eb-rows" className={input} value={o.rows} onChange={(e) => setO({ ...o, rows: Number(e.target.value) })}>
@@ -80,13 +90,13 @@ export function EmbedBuilder() {
         <h2 className="text-base font-semibold text-gray-900 mb-2">Live preview</h2>
         <div className={`card p-0 overflow-hidden flex justify-center py-6 ${o.theme === "dark" ? "bg-gray-800" : "bg-gray-50"}`}>
           <iframe
-            key={q}
-            src={`/embed/gmp${q}`}
+            key={`${widget}${q}`}
+            src={`/embed/${widget}${q}`}
             width="560"
             height={h}
             frameBorder="0"
             scrolling="no"
-            title="Live IPO GMP preview"
+            title="Live IPO widget preview"
             style={{ border: `1px solid ${o.theme === "dark" ? "#374151" : "#e5e7eb"}`, borderRadius: 8, maxWidth: "100%" }}
           />
         </div>
