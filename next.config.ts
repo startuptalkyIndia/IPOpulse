@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Every page except /embed/*: same-origin framing only.
       {
-        source: "/(.*)",
+        source: "/((?!embed/).*)",
         headers: [
           // Force HTTPS for 2 years, eligible for HSTS preload list
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -52,6 +53,33 @@ const nextConfig: NextConfig = {
               // Form actions: own origin only
               "form-action 'self'",
               // Upgrade insecure requests in production
+              "upgrade-insecure-requests",
+            ].join("; "),
+          },
+        ],
+      },
+      // /embed/*: these pages exist to be framed by OTHER sites (blogs, finfluencers).
+      // No X-Frame-Options, and CSP frame-ancestors * (XFO SAMEORIGIN made the widget blank
+      // everywhere except our own /embed page). Same other protections as above; the pages
+      // load no third-party scripts and no cookies, so framing exposes nothing.
+      {
+        source: "/embed/:path+",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data:",
+              "frame-ancestors *",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
               "upgrade-insecure-requests",
             ].join("; "),
           },
