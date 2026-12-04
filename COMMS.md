@@ -1,3 +1,12 @@
+## 2026-12-04 IST - us_adrs: three delisted ADR symbols deactivated in the LIVE DB (Hetzner). Data change only, no code, no deploy.
+
+**Cause:** `us_adrs` has been "partial" every day since 2026-10-12 (9 updated, 3 errors; last success 2026-10-12). Yahoo answers "No data found, symbol may be delisted" for `TTM` (Tata Motors ADR), `WNS` and `IPRU`; the other nine return prices. The job counted the three as errors daily and its notes do not name symbols.
+
+**Done (user said go, 2026-12-04):** on the Hetzner production DB (`5.222.39.205`, container `ipopulse-postgres-1`; IPOpulse moved there from AWS on 2026-12-03) `update us_adr_listings set active=false where adr_symbol in ('TTM','WNS','IPRU')` -> 3 rows; now 9 active, 3 inactive. Soft flag, nothing deleted. **Rollback:** `update us_adr_listings set active=true where adr_symbol in ('TTM','WNS','IPRU')`.
+**Verify:** next run 16:30 UTC should be `success` with 9 updated, 0 errors.
+**Not done:** the AWS postgres container for IPOpulse is a stale copy; I did not touch it. Code fix still open (name failed symbols in notes; treat Yahoo "Not Found" as skipped, not error): needs review, and deploy only on a named go; note deploy tooling still targets AWS (`CLAUDE.md` server-move banner), so IPOpulse needs repointing before any deploy. `YTRA` is quoting about $0.77 and may be next.
+**State of the live copy:** Hetzner folder is at `fb25467`, 15 commits behind origin/main: the lot/issue-size fix, the next 16.4.6 bump, the AI api_first mode and the admin-guard fix are all NOT deployed.
+
 ## 2026-11-21 IST - Competitor follow-up: ipoguru.in/ipo-widgets (founder link). NOT built, NOT deployed.
 
 **Read in full (one page, no block):** a no-sign-up widget BUILDER. Three widgets (IPO GMP with trend line, IPO reviews = analyst consensus, IPO allotment), options: IPOs All/Mainboard/SME, rows 5/8/12, theme light/dark, colour picker to match the site, live preview with real data, copy-code as script (recommended, auto-height, no scrollbars) or iframe; paste guides for WordPress, Blogger, any site; fair-use rules (do: paste as is, credit is inside the widget; don't: hide or crop the "Data by IPO Guru" footer, edit figures, present GMP or reviews as advice); FAQ (free, update frequency, speed, credit, colours, official-ness). Stated: updates every few minutes. Their growth loop = a credit link inside every embedded widget, and the same credit is required on the API.
