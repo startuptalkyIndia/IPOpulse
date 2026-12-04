@@ -29,12 +29,17 @@ export async function fetchAdrPrice(symbol: string): Promise<AdrPriceResult> {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; IPOpulse/1.0)" },
       signal: AbortSignal.timeout(10000),
     });
-    if (resp.status === 404) return { kind: "gone" };
+    // Parse the body first: a bare 404 from a proxy, CDN or block page must NOT read as "delisted".
+    let data: { chart?: { result?: Array<{ meta?: YahooQuote }> | null; error?: { code?: string } | null } } | null = null;
+    try {
+      data = await resp.json();
+    } catch {
+      data = null;
+    }
+    const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+    if (resp.ok && price) return { kind: "price", price };
+    if (data?.chart?.error?.code === "Not Found") return { kind: "gone" };
     if (!resp.ok) return { kind: "error", reason: `HTTP ${resp.status}` };
-    const data = (await resp.json()) as { chart?: { result?: Array<{ meta?: YahooQuote }> | null; error?: { code?: string } | null } };
-    const price = data.chart?.result?.[0]?.meta?.regularMarketPrice;
-    if (price) return { kind: "price", price };
-    if (data.chart?.error?.code === "Not Found") return { kind: "gone" };
     return { kind: "error", reason: "no price in response" };
   } catch (e) {
     return { kind: "error", reason: e instanceof Error ? e.message : "fetch failed" };
@@ -59,7 +64,7 @@ export async function updateUsAdrs(): Promise<{ rowsIn: number; rowsError?: numb
   if (adrs.length === 0) return { rowsIn: 0, notes: "No ADR listings seeded yet." };
 
   const usdInr = await fetchUsdInr();
-  if (!usdInr) return { rowsIn: 0, notes: "USD/INR fetch failed." };
+  if (!usdInr) return { rowsIn: 0, rowsError: adrs.length, notes: "USD/INR fetch failed." };
 
   // Latest bhavcopy date
   const latestBhav = await prisma.bhavcopyDaily.findFirst({ orderBy: { date: "desc" }, select: { date: true } });
@@ -118,12 +123,16 @@ export async function updateUsAdrs(): Promise<{ rowsIn: number; rowsError?: numb
     }
   }
 
+  // If nothing updated and everything came back "gone", that is a Yahoo problem, not 12 delistings:
+  // surface it as a failure so the run does not read as success with 0 rows.
+  if (updated === 0 && gone.length > 0) errors += gone.length;
+
   return {
     rowsIn: updated,
     rowsError: errors,
     notes:
       `ADR prices: ${updated} updated at USD/INR ${usdInr?.toFixed(2)}.` +
-      (gone.length ? ` ${gone.length} skipped, no data on Yahoo (delisted?): ${gone.join(", ")} - set active=false.` : "") +
+      (gone.length ? ` ${gone.length} skipped, no data on Yahoo (delisted?): ${gone.join(", ")}. If really delisted, set active=false in us_adr_listings.` : "") +
       (failed.length ? ` Failed: ${failed.join("; ")}.` : ""),
   };
 }

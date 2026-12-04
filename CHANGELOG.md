@@ -1,8 +1,8 @@
 # Changelog — IPOpulse
 
-## 2026-12-04 (latest) · us_adrs names its failures and skips delisted symbols (NOT deployed, NOT yet reviewed)
+## 2026-12-04 (latest) · us_adrs names its failures and skips delisted symbols (NOT deployed; independently reviewed)
 
-- `us_adrs` was "partial" every day from 2026-10-12 because 3 of 12 ADR symbols (TTM, WNS, IPRU) are delisted on Yahoo ("No data found") and were counted as errors, with no symbol named. Data fix already applied to the live DB (rows set inactive, see COMMS 2026-12-04). Code fix: `fetchAdrPrice` now returns price / gone (HTTP 404 or error code Not Found) / error with a reason; a gone symbol is skipped and named in the notes ("set active=false"), real failures stay errors and are named. New `tests/unit/us-adrs.spec.ts` (3 tests); suite 251 pass, tsc and eslint clean. Needs an independent review and a named deploy go; IPOpulse now runs on Hetzner and the deploy tooling still targets AWS.
+- `us_adrs` was "partial" every day from 2026-10-12 because 3 of 12 ADR symbols (TTM, WNS, IPRU) are delisted on Yahoo ("No data found") and were counted as errors, with no symbol named. Data fix already applied to the live DB (rows set inactive, see COMMS 2026-12-04). Code fix: `fetchAdrPrice` now returns price / gone (HTTP 404 or error code Not Found) / error with a reason; a gone symbol is skipped and named in the notes ("set active=false"), real failures stay errors and are named. New `tests/unit/us-adrs.spec.ts` (3 tests); suite 251 pass, tsc and eslint clean. Review (SHIP WITH FIXES) applied: a 404 only counts as gone when the body carries Yahoo's Not Found code (a proxy or block page 404 is an error); if nothing updated and every symbol is gone it is reported as errors (a Yahoo outage no longer reads as success); a USD/INR failure now sets rowsError so the run fails instead of a quiet success; note wording fixed. Tests 6 in the file, both guards verified by removing them (tests fail); suite 254 pass. Needs a named deploy go; IPOpulse now runs on Hetzner and the deploy tooling still targets AWS.
 
 ## 2026-11-21 · lot size and issue size for fresh IPOs (NOT yet deployed)
 

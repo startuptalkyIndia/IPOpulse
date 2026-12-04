@@ -28,6 +28,12 @@ describe("fetchAdrPrice", () => {
     expect(await fetchAdrPrice("X")).toEqual({ kind: "error", reason: "HTTP 503" });
     expect(await fetchAdrPrice("Y")).toEqual({ kind: "error", reason: "timeout" });
   });
+
+  it("a bare 404 with a non-Yahoo body (proxy, block page) is an error, not delisted", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("<html>blocked</html>", { status: 404 })).mockResolvedValueOnce(new Response(JSON.stringify({ chart: { result: null, error: { code: "Too Many Requests" } } }), { status: 404 })));
+    expect(await fetchAdrPrice("A")).toEqual({ kind: "error", reason: "HTTP 404" });
+    expect(await fetchAdrPrice("B")).toEqual({ kind: "error", reason: "HTTP 404" });
+  });
 });
 
 describe("updateUsAdrs", () => {
@@ -41,6 +47,21 @@ describe("updateUsAdrs", () => {
     expect(res.rowsError).toBe(0);
     expect(res.notes).toContain("TTM");
     expect(res.notes).toContain("delisted");
+  });
+
+  it("when every symbol comes back gone (a Yahoo problem) the run reports errors, not a quiet success", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => (u.includes("USDINR") ? ok(92) : notFound())));
+    const res = await updateUsAdrs();
+    expect(res.rowsIn).toBe(0);
+    expect(res.rowsError).toBe(3);
+  });
+
+  it("a USD/INR failure is a failed run (rowsError set), not a silent success", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("x", { status: 503 })));
+    const res = await updateUsAdrs();
+    expect(res.rowsIn).toBe(0);
+    expect(res.rowsError).toBe(3);
+    expect(res.notes).toContain("USD/INR fetch failed");
   });
 
   it("still counts a real failure as an error and names the symbol", async () => {
