@@ -4,6 +4,11 @@
 
 **GMP:** last GMP row in `ipo_gmp` is 2026-11-23; `gmp_tracker` has run "success, 0/0" every 4 h since 2026-12-03. Cause checked by hand: ipoji.com lists all current IPOs (Encube, Integris, Travelstack, ...) but shows "—" for GMP on every row (nothing quoted yet), so 0 rows is honest, not a parser fault. The second source, ipowatch.in JSON feed (`/api/ipo/GetIpoGMPHistory`), now returns HTTP 404 (IIS 404 page; the site itself is up), so we have one working source and no fallback. 12 IPOs are live or upcoming (7 live, 5 upcoming from 7-8 Dec) with no GMP on our pages until a source quotes one.
 
+## 2026-12-04 · Embed widget was unframeable; IP-05, IP-17 (part)
+- **Found:** live `/embed/gmp` returns `X-Frame-Options: SAMEORIGIN` (app, next.config.ts) and CSP `frame-ancestors 'self'` (nginx). The "embed on your blog" widget therefore renders blank on any other site. Also the /embed FAQ claimed anonymous usage tracking that does not exist.
+- **Done (local→pushed per push log, NOT deployed):** `0ad1d76` `/embed/:path+` gets no XFO + `frame-ancestors *`, rest of site unchanged; test `tests/unit/embed-headers.spec.ts` uses Next's own path matcher and fails if the rule is loosened to `:path*` (which would also catch `/embed`). FAQ wording corrected. `bbe1302` crawler_health us_adrs window 30h→80h (IP-05). `300c6fa`/`e5b0ece` quiet-day next-opening text on /ipo and homepage tile (IP-17 part).
+- **Open:** nginx must also exempt `/embed/` (see TASKS). Deploy needs founder "go" + deploy tooling repointed to Hetzner.
+
 ## 2026-12-04 IST - us_adrs: three delisted ADR symbols deactivated in the LIVE DB (Hetzner). Data change only, no code, no deploy.
 
 **Cause:** `us_adrs` has been "partial" every day since 2026-10-12 (9 updated, 3 errors; last success 2026-10-12). Yahoo answers "No data found, symbol may be delisted" for `TTM` (Tata Motors ADR), `WNS` and `IPRU`; the other nine return prices. The job counted the three as errors daily and its notes do not name symbols.
