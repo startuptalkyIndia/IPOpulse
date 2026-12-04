@@ -18,6 +18,7 @@ import { formatCurrency } from "@/lib/format";
 import { SITE_MAP } from "@/lib/site-map";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { WhatsAppBanner } from "@/components/WhatsAppBanner";
+import { formatOpenDay } from "@/lib/next-opening";
 
 
 async function fetchLatestNews(): Promise<Array<{ title: string; link: string; source: string; pubDate: string }>> {
@@ -74,9 +75,10 @@ const whyStats = [
 ];
 
 export default async function HomePage() {
-  const [liveCount, upcomingCount, todayFiiDii, nifty50, latestNews] = await Promise.all([
+  const [liveCount, upcomingCount, nextUpcoming, todayFiiDii, nifty50, latestNews] = await Promise.all([
     prisma.ipo.count({ where: { status: "live" } }).catch(() => 0),
     prisma.ipo.count({ where: { status: "upcoming" } }).catch(() => 0),
+    prisma.ipo.findFirst({ where: { status: "upcoming", openDate: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, orderBy: { openDate: "asc" }, select: { name: true, openDate: true } }).catch(() => null),
     prisma.fiiDiiDaily.findFirst({ where: { segment: "cash" }, orderBy: { date: "desc" } }).catch(() => null),
     prisma.niftyIndex.findFirst({ where: { indexName: "Nifty 50" }, orderBy: { date: "desc" } }).catch(() => null),
     fetchLatestNews(),
@@ -183,7 +185,9 @@ export default async function HomePage() {
               <div className="bg-white/10 backdrop-blur-sm rounded-lg border border-white/10 px-3 py-2.5">
                 <div className="text-[11px] text-slate-400 mb-0.5">Open IPOs</div>
                 <div className="text-base font-bold text-emerald-400 tabular-nums">{liveCount}</div>
-                <div className="text-[11px] text-slate-400">{upcomingCount} upcoming</div>
+                <div className="text-[11px] text-slate-400">
+                  {upcomingCount} upcoming{liveCount === 0 && nextUpcoming?.openDate ? ` · next ${formatOpenDay(nextUpcoming.openDate)}` : ""}
+                </div>
               </div>
               <div className="bg-white/10 backdrop-blur-sm rounded-lg border border-white/10 px-3 py-2.5">
                 <div className="text-[11px] text-slate-400 mb-0.5">FII net</div>

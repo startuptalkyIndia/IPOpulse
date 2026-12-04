@@ -8,8 +8,10 @@ export interface OpeningLike {
   openDate: Date | null;
 }
 
-const fmt = (d: Date) =>
+/** "9 Dec" for a UTC date. */
+export const formatOpenDay = (d: Date) =>
   d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const fmt = formatOpenDay;
 
 export function nextOpeningText(upcoming: OpeningLike[], now: Date = new Date()): string {
   const fallback = "No IPOs open right now — check Upcoming for what's coming next.";
