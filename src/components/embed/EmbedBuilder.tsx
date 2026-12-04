@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Code, Copy, Check } from "lucide-react";
-import { EMBED_DEFAULTS, embedHeight, embedQuery, type EmbedOptions } from "@/lib/embed-params";
+import { BG, EMBED_DEFAULTS, MIN_CONTRAST, contrast, embedHeight, embedQuery, type EmbedOptions } from "@/lib/embed-params";
 
 const ORIGIN = "https://ipopulse.talkytools.com";
 
@@ -10,6 +10,7 @@ export function EmbedBuilder() {
   const [o, setO] = useState<EmbedOptions>(EMBED_DEFAULTS);
   const [copied, setCopied] = useState(false);
   const q = embedQuery(o);
+  const tooFaint = contrast(o.accent, BG[o.theme]) < MIN_CONTRAST;
   const h = embedHeight(o.rows);
   const snippet = `<iframe
   src="${ORIGIN}/embed/gmp${q}"
@@ -69,6 +70,11 @@ export function EmbedBuilder() {
           />
         </div>
       </div>
+      {tooFaint && (
+        <p role="status" className="text-xs text-amber-700">
+          That colour is too faint on the {o.theme} theme, so the widget will use the default indigo instead.
+        </p>
+      )}
 
       <section>
         <h2 className="text-base font-semibold text-gray-900 mb-2">Live preview</h2>

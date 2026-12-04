@@ -18,17 +18,36 @@ export const EMBED_DEFAULTS: EmbedOptions = { rows: 5, type: "all", theme: "ligh
 type Raw = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+const lum = (hex: string) => {
+  const c = [0, 2, 4].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+/** WCAG contrast ratio between two 6-digit hex colours (no '#'). */
+export const contrast = (a: string, b: string) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** Widget background per theme (light theme renders on white-ish host pages). */
+export const BG = { light: "ffffff", dark: "111827" } as const;
+/** Large bold text (the GMP figure) needs 3:1. Below that the accent falls back to the default. */
+export const MIN_CONTRAST = 3;
+
 export function parseEmbedOptions(raw: Raw): EmbedOptions {
   const rowsRaw = one(raw.rows) ?? "";
   const rows = /^\d{1,2}$/.test(rowsRaw) ? Number(rowsRaw) : NaN;
   const type = one(raw.type);
   const theme = one(raw.theme);
   const accent = (one(raw.accent) ?? "").replace(/^#/, "");
+  const themeOk: EmbedTheme = theme === "dark" ? "dark" : "light";
+  const accentOk = /^[0-9a-fA-F]{6}$/.test(accent) ? accent.toLowerCase() : EMBED_DEFAULTS.accent;
   return {
     rows: Number.isInteger(rows) && rows >= 1 && rows <= 10 ? rows : EMBED_DEFAULTS.rows,
     type: type === "mainboard" || type === "sme" ? type : EMBED_DEFAULTS.type,
     theme: theme === "dark" ? "dark" : EMBED_DEFAULTS.theme,
-    accent: /^[0-9a-fA-F]{6}$/.test(accent) ? accent.toLowerCase() : EMBED_DEFAULTS.accent,
+    accent: contrast(accentOk, BG[themeOk]) >= MIN_CONTRAST ? accentOk : EMBED_DEFAULTS.accent,
   };
 }
 

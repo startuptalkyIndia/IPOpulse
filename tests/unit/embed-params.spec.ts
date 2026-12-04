@@ -28,6 +28,22 @@ describe("parseEmbedOptions", () => {
   });
 });
 
+describe("accent contrast", () => {
+  it("rejects an accent that disappears into the background", () => {
+    expect(parseEmbedOptions({ accent: "ffffff" }).accent).toBe(EMBED_DEFAULTS.accent); // white on light
+    expect(parseEmbedOptions({ accent: "fafafa", theme: "light" }).accent).toBe(EMBED_DEFAULTS.accent);
+    expect(parseEmbedOptions({ accent: "000000", theme: "dark" }).accent).toBe(EMBED_DEFAULTS.accent); // black on dark
+  });
+  it("keeps readable accents, and the same colour can differ by theme", () => {
+    expect(parseEmbedOptions({ accent: "e11d48" }).accent).toBe("e11d48");
+    expect(parseEmbedOptions({ accent: "ffffff", theme: "dark" }).accent).toBe("ffffff");
+    expect(parseEmbedOptions({ accent: "000000", theme: "light" }).accent).toBe("000000");
+  });
+  it("default accent passes on both themes", () => {
+    expect(parseEmbedOptions({ theme: "dark" }).accent).toBe(EMBED_DEFAULTS.accent);
+  });
+});
+
 describe("embedQuery / embedHeight", () => {
   it("is empty for defaults and round-trips otherwise", () => {
     expect(embedQuery(EMBED_DEFAULTS)).toBe("");

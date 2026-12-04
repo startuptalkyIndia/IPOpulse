@@ -7,7 +7,7 @@
 - **New:** builder on `/embed` (rows 3/5/7/10, Mainboard/SME, light/dark, accent colour, live preview, copy snippet). Options are allow-listed query params (`src/lib/embed-params.ts`); accent must be exactly 6 hex digits since it goes into CSS. FAQ no longer claims usage tracking we do not do.
 - **Tests:** embed-params (7), embed-headers (3, uses Next's own path matcher), embed-render (6). Suite 284 passing; tsc and eslint clean.
 - **Not verified:** the rendered widget with real data (no local DB). After deploy: `curl -sI https://ipopulse.talkytools.com/embed/gmp` (no X-Frame-Options, `frame-ancestors *`), then paste the snippet on another origin, 10 rows, dark theme.
-- **Known gap:** a near-white accent on light (or near-black on dark) makes the GMP numbers hard to read; no contrast check yet.
+- **Accent contrast:** an accent below 3:1 contrast against the theme background (near-white on light, near-black on dark) falls back to the default indigo, and the builder says so. Note the default indigo itself is about 2.3:1 on the dark theme; a lighter default for dark is a possible follow-up.
 
 ## 2026-12-04 · GMP source URL fixed: ipowatch moved to /server/api (NOT deployed)
 
