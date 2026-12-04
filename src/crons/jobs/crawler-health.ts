@@ -137,7 +137,7 @@ const JOB_LIVENESS: Array<{ job: string; maxAgeHours: number }> = [
   { job: "nse_ipo_subscription", maxAgeHours: 24 },// every 30m; succeeds even w/ 0 live IPOs
   { job: "bse_bhavcopy", maxAgeHours: 80 },        // daily weekday (audit HIGH: was unmonitored)
   { job: "bse_listing_sync", maxAgeHours: 80 },    // daily weekday
-  { job: "us_adrs", maxAgeHours: 30 },             // every 6h
+  { job: "us_adrs", maxAgeHours: 80 },             // weekdays 22:00 IST only, so Fri to Mon is 72h (IP-05)
   { job: "check_alerts", maxAgeHours: 12 },        // every 2h
   { job: "yahoo_prices", maxAgeHours: 80 },        // 15min in market hours (fallback price path)
   { job: "super_investor", maxAgeHours: 792 },     // monthly (15th) + slack
