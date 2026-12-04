@@ -198,7 +198,9 @@ export function parseIpoji(html: string): GmpRow[] {
 }
 
 export const SOURCES: GmpSource[] = [
-  { name: "ipowatch", url: "https://ipowatch.in/api/ipo/GetIpoGMPHistory", parse: parseIpoWatchApi },
+  // 2026-12-04: ipowatch moved its backend under /server (the old /api/ipo/... path now 404s, so the
+  // source silently fell back to ipoji, which quotes no GMP). Same JSON shape, same parser.
+  { name: "ipowatch", url: "https://ipowatch.in/server/api/ipo/GetIpoGMPHistory", parse: parseIpoWatchApi },
   { name: "ipoji", url: "https://ipoji.com/ipo-gmp", parse: parseIpoji },
 ];
 

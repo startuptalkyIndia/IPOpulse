@@ -229,3 +229,26 @@ describe("fetchGmpRows failover", () => {
     await expect(fetchGmpRows()).rejects.toThrow(/ipoji: HTTP 522/);
   });
 });
+
+describe("SOURCES config", () => {
+  it("points ipowatch at the /server/api feed (the old /api/ipo path started returning 404 on 2026-12-04 and GMP silently stopped)", () => {
+    const iw = SOURCES.find((s) => s.name === "ipowatch");
+    expect(iw?.url).toBe("https://ipowatch.in/server/api/ipo/GetIpoGMPHistory");
+  });
+
+  it("parses a real row from the moved feed (captured 2026-12-04)", () => {
+    const body = JSON.stringify({
+      status: 1,
+      message: "IPO GMP Data Retrieved Successfully",
+      result: [
+        { id: 1562, ipoName: "A J Packaging", ipo_slug: "a-j-packaging-ipo-details", ipoGmp: "₹10", trendIcon: "down", priceBand: "₹175 - ₹180", estListing: "₹190 (5.56%)", IPODate: "01 Dec - 03 Dec", Type: "NSE Emerge", Status: "Closed", LastUpdated: "04 Dec, 17:05" },
+        { id: 1570, ipoName: "Encube Ethicals", ipoGmp: "₹227", priceBand: "₹625 - ₹657", IPODate: "03 Dec - 07 Dec", Type: "Mainboard", Status: "Open" },
+      ],
+    });
+    const rows = parseIpoWatchApi(body);
+    expect(rows.map((r) => [r.name, r.gmp, r.boardType, r.status])).toEqual([
+      ["A J Packaging", 10, "NSE Emerge", "Closed"],
+      ["Encube Ethicals", 227, "Mainboard", "Open"],
+    ]);
+  });
+});
