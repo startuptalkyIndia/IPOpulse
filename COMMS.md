@@ -1,3 +1,9 @@
+## 2026-12-04 IST - Session check: live health OK; GMP has no fresh data (source quiet) and the ipowatch fallback is dead. Read-only, nothing changed.
+
+**Live (Hetzner, after the 2026-12-03 move):** `https://ipopulse.talkytools.com/api/health` ok, `/ipo` 200, container healthy, no real errors in the last 2 h (one Next "Server Reference ID" probe line = bot noise). The AWS digest line "ipopulse-ipopulse-1 UNHEALTHY" is stale: the AWS app container is stopped on purpose by the migration.
+
+**GMP:** last GMP row in `ipo_gmp` is 2026-11-23; `gmp_tracker` has run "success, 0/0" every 4 h since 2026-12-03. Cause checked by hand: ipoji.com lists all current IPOs (Encube, Integris, Travelstack, ...) but shows "—" for GMP on every row (nothing quoted yet), so 0 rows is honest, not a parser fault. The second source, ipowatch.in JSON feed (`/api/ipo/GetIpoGMPHistory`), now returns HTTP 404 (IIS 404 page; the site itself is up), so we have one working source and no fallback. 12 IPOs are live or upcoming (7 live, 5 upcoming from 7-8 Dec) with no GMP on our pages until a source quotes one.
+
 ## 2026-12-04 IST - us_adrs: three delisted ADR symbols deactivated in the LIVE DB (Hetzner). Data change only, no code, no deploy.
 
 **Cause:** `us_adrs` has been "partial" every day since 2026-10-12 (9 updated, 3 errors; last success 2026-10-12). Yahoo answers "No data found, symbol may be delisted" for `TTM` (Tata Motors ADR), `WNS` and `IPRU`; the other nine return prices. The job counted the three as errors daily and its notes do not name symbols.
