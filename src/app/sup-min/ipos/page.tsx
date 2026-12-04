@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,7 @@ const statusConfig: Record<string, { label: string; cls: string }> = {
 };
 
 export default async function AdminIposPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   const ipos = await prisma.ipo.findMany({
     orderBy: [{ openDate: "desc" }, { createdAt: "desc" }],

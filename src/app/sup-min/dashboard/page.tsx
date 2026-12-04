@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { TrendingUp, FileText, Database, Mail, LogOut, Users, Cpu } from "lucide-react";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 const tiles = [
   { href: "/sup-min/ipos", icon: TrendingUp, title: "IPO Manager", desc: "Add/edit IPOs manually" },
@@ -15,8 +16,7 @@ const tiles = [
 
 export default async function AdminDashboardPage() {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

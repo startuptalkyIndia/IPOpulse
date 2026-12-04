@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { exchangeFyersAuthCode, fyersLoginUrl, FYERS_APP_ID } from "@/lib/fyers";
 import { encryptApiKey, decryptMaybe } from "@/lib/encrypt";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 // Stores the Fyers access_token in the settings table (key-value), minted by
 // exchanging the admin's auth_code server-side (the secret never leaves here).
@@ -10,9 +10,7 @@ import { encryptApiKey, decryptMaybe } from "@/lib/encrypt";
 // Role gate per Constitution §1.1 (least privilege): this route mints the live
 // broker access token, so session alone isn't enough — require admin role.
 async function adminGuard() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  return role === "admin" || role === "superadmin";
+  return isLiveAdmin();
 }
 
 export async function POST(req: NextRequest) {

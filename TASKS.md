@@ -36,6 +36,8 @@
 - [ ] **IP-19** [QW/-/S] Fix `TASKS.md`: remove the stale CLI-login item, add IP-01..IP-05. Add one test for `clientIp()`.
 
 ## 🔲 To Do  (priority order — top = next)
+
+- [ ] **Fleet QA 2026-12-04 leftovers.** (a) `src/lib/rate-limit.ts:29-30` falls back to the FIRST (client-controlled) `X-Forwarded-For` hop when `X-Real-IP` is missing; nginx sets X-Real-IP so low risk; prefer the last hop. (b) `src/app/sup-min/gmp/actions.ts:173` `deleteGmpEntry` hard-deletes one GMP row (admin, single record, allowed by the no-auto-delete rule; consider soft delete since GMP history is data). (c) `src/crons/jobs/nse-bhavcopy.ts:63` deletes `source = "seed"` placeholder rows for a date before inserting real data: replaces placeholders only, not retention; left. (d) `src/lib/ai-provider-setting.ts` stores an API key in the DB `settings` table (encrypted, admin-set) in addition to `CLAUDE_FALLBACK_API_KEY`: two key sources, confirm the founder wants both. (e) `src/app/sup-min/page.tsx` is the login form; there is no admin landing page of its own beyond /sup-min/dashboard.
 - [ ] Other admin routes and pages (`api/admin/advisor`, `feature-flags`, `fyers-token`, `src/app/sup-min/*`, `api/digest/preview`) still trust the JWT role only; switch them to `isLiveAdmin()` from `src/lib/admin-live-guard.ts` (found 2026-11-21, branch ai-api-first-traps-20261121).
 - [ ] AI "api_first" admin mode built on branch `ai-api-first-20261121` (2026-11-21, not deployed): after deploy an admin picks it in /sup-min/ai-settings; needs a Next 16.4.6 bump before the server build (see COMMS).
 

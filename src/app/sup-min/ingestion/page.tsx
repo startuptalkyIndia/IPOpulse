@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { availableJobs } from "@/crons/scheduler";
 import { TriggerJobButton } from "./TriggerJobButton";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 const jobMeta: Record<string, { label: string; schedule: string; desc: string }> = {
   nse_fii_dii: {
@@ -133,8 +134,7 @@ const jobMeta: Record<string, { label: string; schedule: string; desc: string }>
 
 export default async function AdminIngestionPage() {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   const runs = await prisma.ingestionRun.findMany({
     orderBy: { startedAt: "desc" },

@@ -1,3 +1,10 @@
+## 2026-12-04 IST — Fleet QA fix: every admin page, action and route re-reads the live admin role (branch fleet-fix-20261204, not deployed)
+- **What:** 19 admin files (all /sup-min pages and actions except login, all /api/admin routes except ai-settings which already had it) now call `isLiveAdmin()` from `src/lib/admin-live-guard.ts` instead of trusting the JWT role; `/api/comments` DELETE lets an admin remove other people's comments only after the same live check. Each still performs its own check as its first statement.
+- **Why:** SUPER_ADMIN_STANDARD and LEARNINGS "an admin gate must re-read the LIVE user row". These routes mint and overwrite the live Kite and Fyers broker tokens, so a demoted admin's still-valid JWT must not keep that power.
+- **Done when:** no `role === "admin"` string left under admin surfaces; static coverage test `tests/unit/admin-live-guard-coverage.spec.ts` passes; tsc 0 errors; unit suite passes.
+- **Out of scope:** AI mode design (admin DB setting + CLAUDE_FALLBACK_API_KEY, already API-first by design 2026-11-21), schema, copy.
+- **Verify:** `npx prisma generate && npx tsc --noEmit` clean; `npx vitest run` 26 files / 270 tests pass. No `next build`, no live check.
+
 ## 2026-11-21 IST — test: AI-settings admin guard fails closed when the DB read throws (branch ai-api-first-traps-20261121, not deployed)
 
 **Spec:** what = one test in `tests/unit/admin-ai-settings-guard.spec.ts`: with a valid superadmin token and `adminUser.findUnique` rejecting, GET and POST never return 200 (403 or an unhandled throw = 500). why = review note: fail-closed was true by code only. done-when = test passes; it would fail if the guard swallowed the error and returned true. out-of-scope = code changes, other admin routes, deploy. verify = vitest, tsc, build.

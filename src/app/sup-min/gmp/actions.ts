@@ -4,11 +4,11 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { maybePingSitemap } from "@/lib/seo-ping";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export async function saveGmpEntry(formData: FormData) {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user?.email || (role !== "admin" && role !== "superadmin")) {
+  if (!session?.user?.email || !(await isLiveAdmin())) {
     return { ok: false, error: "Forbidden" };
   }
 
@@ -65,8 +65,7 @@ export async function saveGmpEntry(formData: FormData) {
 
 export async function saveSubscriptionEntry(formData: FormData) {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user?.email || (role !== "admin" && role !== "superadmin")) {
+  if (!session?.user?.email || !(await isLiveAdmin())) {
     return { ok: false, error: "Forbidden" };
   }
 
@@ -95,8 +94,7 @@ export async function saveSubscriptionEntry(formData: FormData) {
 
 export async function saveListingEntry(formData: FormData) {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user?.email || (role !== "admin" && role !== "superadmin")) {
+  if (!session?.user?.email || !(await isLiveAdmin())) {
     return { ok: false, error: "Forbidden" };
   }
 
@@ -166,8 +164,7 @@ export async function saveListingEntry(formData: FormData) {
 
 export async function deleteGmpEntry(id: number) {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user?.email || (role !== "admin" && role !== "superadmin")) {
+  if (!session?.user?.email || !(await isLiveAdmin())) {
     return { ok: false, error: "Forbidden" };
   }
   await prisma.ipoGmp.delete({ where: { id } });

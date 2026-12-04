@@ -1,17 +1,15 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { IpoEntryForm } from "./IpoEntryForm";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export const metadata = {
   title: "Add New IPO — Admin",
 };
 
 export default async function NewIpoPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">

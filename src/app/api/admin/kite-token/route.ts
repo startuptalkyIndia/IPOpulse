@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { encryptApiKey, decryptMaybe } from "@/lib/encrypt";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 // Store Kite token in DB settings table (key-value)
 // Falls back to KITE_ACCESS_TOKEN env var if no DB entry
@@ -10,9 +10,7 @@ import { encryptApiKey, decryptMaybe } from "@/lib/encrypt";
 // overwrites the live broker access token, so session alone is not enough —
 // require admin/superadmin role. Cloned from admin/drhp/analyze adminGuard.
 async function adminGuard() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  return role === "admin" || role === "superadmin";
+  return isLiveAdmin();
 }
 
 export async function POST(req: NextRequest) {

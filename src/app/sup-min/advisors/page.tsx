@@ -3,14 +3,12 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AdvisorAdminActions } from "./AdvisorAdminActions";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export default async function AdminAdvisorsPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   const advisors = await prisma.advisor.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],

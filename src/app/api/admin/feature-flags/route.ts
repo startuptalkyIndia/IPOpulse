@@ -3,11 +3,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { clearFeatureFlagCache, seedFlagDefinitions } from "@/lib/feature-flags";
 import { maybePingSitemap } from "@/lib/seo-ping";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 async function adminGuard() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  return role === "admin" || role === "superadmin";
+  return isLiveAdmin();
 }
 
 export async function GET() {
