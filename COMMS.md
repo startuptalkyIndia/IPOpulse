@@ -1,3 +1,11 @@
+## 2026-12-05 IST - Plausible wired, consent-gated (branch plausible-all-20261205, NOT merged, NOT deployed)
+
+Founder "set plausible for all products". Spec: own Plausible (https://pro.talkytools.com), site `ipopulse.talkytools.com`, loads ONLY after the visitor accepts analytics, never on admin / signed-in / one-time-token pages, CSP allows pro.talkytools.com, public build args in Dockerfile and compose (no new server .env key).
+- Loader `src/lib/_shared/analytics/Analytics.tsx` (vendored, same as SeizeLead: `exclude` prop, default script `script.exclusions.js`), `src/components/AnalyticsGate.tsx` (banner consent, remount on `consent-updated`, reload on withdrawal, `plausible_ignore` flag on private pages), `src/lib/plausible-paths.ts` (the one private-path list, also fed to `data-exclude`).
+- GA4 was UNGATED in code: `layout.tsx` rendered the gtag script as soon as `NEXT_PUBLIC_GA4_ID` existed, with no consent check (and the tags sat directly under <html>). FIXED: moved into `src/components/GoogleAnalytics.tsx`, which loads only with an ID AND analytics consent (BankTalky pattern). It stays dormant (the ID is not set in production, IP-13), so nothing changes live. GA4 KEPT, Plausible ADDED; dropping GA4 is a founder call.
+- Tests `plausible.spec.ts`: nothing loads before consent, nothing without a domain, script and data-domain correct after consent, private paths excluded, CSP, Dockerfile and compose values.
+- Needs before it records anything: the Plausible site `ipopulse.talkytools.com` must exist on pro.talkytools.com (master: `Plausible.Sites.create` rpc, see `_shared/docs/plausible-rollout-20261204.md`); events for an unregistered site are dropped. Deploy is an image REBUILD (the domain is baked in). After deploy run the verification list in section 6 of that doc.
+
 ## 2026-12-04 IST - Session check: live health OK; GMP has no fresh data (source quiet) and the ipowatch fallback is dead. Read-only, nothing changed.
 
 **Live (Hetzner, after the 2026-12-03 move):** `https://ipopulse.talkytools.com/api/health` ok, `/ipo` 200, container healthy, no real errors in the last 2 h (one Next "Server Reference ID" probe line = bot noise). The AWS digest line "ipopulse-ipopulse-1 UNHEALTHY" is stale: the AWS app container is stopped on purpose by the migration.

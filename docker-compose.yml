@@ -21,7 +21,12 @@ services:
   ipopulse:
     init: true  # tini as PID 1 reaps orphaned child processes that would otherwise become zombies
     image: ipopulse:latest
-    build: .
+    build:
+      context: .
+      args:
+        # Hard-coded on purpose: compose fills ${VAR} from the server .env, which would win over a default.
+        NEXT_PUBLIC_PLAUSIBLE_DOMAIN: ipopulse.talkytools.com
+        NEXT_PUBLIC_PLAUSIBLE_SRC: https://pro.talkytools.com/js/script.exclusions.js
     restart: always
     ports:
       - "127.0.0.1:3065:3065"

@@ -34,16 +34,16 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              // Scripts: own origin + GA4 + unsafe-inline (Next.js requires for inline scripts)
-              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com",
+              // Scripts: own origin + GA4 + our own Plausible (pro.talkytools.com, consent-gated) + unsafe-inline (Next.js requires for inline scripts)
+              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://pro.talkytools.com",
               // Styles: own origin + unsafe-inline (Tailwind/inline styles)
               "style-src 'self' 'unsafe-inline'",
               // Images: own origin + BSE/NSE/SEBI image CDNs + data URIs
               "img-src 'self' data: https://*.bseindia.com https://*.nseindia.com https://*.sebi.gov.in https://www.google-analytics.com",
               // Fonts: own origin only (no external font CDN)
               "font-src 'self'",
-              // Connects: own origin + GA4 + NSE/BSE APIs (for client-side data fetches)
-              "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.bseindia.com https://*.nseindia.com",
+              // Connects: own origin + GA4 + Plausible + NSE/BSE APIs (for client-side data fetches)
+              "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.bseindia.com https://*.nseindia.com https://pro.talkytools.com",
               // Frames: same-origin only (embed pages)
               "frame-src 'self'",
               // Objects: none

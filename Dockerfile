@@ -15,6 +15,12 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG DATABASE_URL="postgresql://dummy:dummy@dummy:5432/dummy"
 ENV DATABASE_URL=$DATABASE_URL
+# Plausible (public values, not secrets). NEXT_PUBLIC_* is inlined into the browser bundle at build time and .env is not in the build
+# context, so the values come in as build args (docker-compose.yml passes them too). Own Plausible server; the site must exist there.
+ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN=ipopulse.talkytools.com
+ARG NEXT_PUBLIC_PLAUSIBLE_SRC=https://pro.talkytools.com/js/script.exclusions.js
+ENV NEXT_PUBLIC_PLAUSIBLE_DOMAIN=$NEXT_PUBLIC_PLAUSIBLE_DOMAIN
+ENV NEXT_PUBLIC_PLAUSIBLE_SRC=$NEXT_PUBLIC_PLAUSIBLE_SRC
 RUN npx prisma generate
 
 # Workaround for Next.js 16.2.6 standalone + middleware bug:

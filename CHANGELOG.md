@@ -1,5 +1,9 @@
 # Changelog — IPOpulse
 
+## 2026-12-05 IST · Plausible analytics wired after consent (branch plausible-all-20261205, not merged, not deployed)
+
+Own Plausible server (pro.talkytools.com), site `ipopulse.talkytools.com`. Loads only after the visitor accepts analytics; never on admin, signed-in or token pages. Details in COMMS.md.
+
 ## 2026-12-04 (latest) · Embed widget: builder + framing fix + no site chrome (NOT deployed; independently reviewed)
 
 - **Bug found:** the live `/embed/gmp` could not be framed by other sites (app sent `X-Frame-Options: SAMEORIGIN`, nginx adds `frame-ancestors 'self'`), so the "embed on your blog" widget was blank everywhere but our own page. Fixed in `next.config.ts` for `/embed/*` only (no XFO, `frame-ancestors *`); everything else stays same-origin. nginx must also exempt `/embed/` (see TASKS) or it stays blank after deploy.

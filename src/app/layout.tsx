@@ -4,6 +4,8 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { MarketTicker } from "@/components/MarketTicker";
 import { CookieConsent } from "@/components/CookieConsent";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { AnalyticsGate } from "@/components/AnalyticsGate";
 import { FeedbackWidget } from "@/components/shared/FeedbackWidget";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
@@ -46,8 +48,6 @@ export const metadata: Metadata = {
       : undefined,
   },
 };
-
-const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -92,16 +92,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      {GA4_ID ? (
-        <>
-          <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`} />
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA4_ID}',{anonymize_ip:true});`,
-            }}
-          />
-        </>
-      ) : null}
       <body className="min-h-screen flex flex-col">
         <Suspense fallback={null}>
           <MarketTicker />
@@ -110,6 +100,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1">{children}</main>
         <Footer />
         <CookieConsent />
+        <GoogleAnalytics />
+        <AnalyticsGate />
         <FeedbackWidget productName="IPOpulse" />
         <Toaster position="top-center" richColors closeButton />
       </body>
