@@ -17,18 +17,27 @@ interface YahooQuote {
   regularMarketPrice?: number;
 }
 
-async function fetchAdrPrice(symbol: string): Promise<number | null> {
+export type AdrPriceResult =
+  | { kind: "price"; price: number }
+  | { kind: "gone" } // Yahoo says the symbol has no data (delisted/renamed): not a transient failure
+  | { kind: "error"; reason: string };
+
+export async function fetchAdrPrice(symbol: string): Promise<AdrPriceResult> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
     const resp = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; IPOpulse/1.0)" },
       signal: AbortSignal.timeout(10000),
     });
-    if (!resp.ok) return null;
-    const data = (await resp.json()) as { chart?: { result?: Array<{ meta?: YahooQuote }> } };
-    return data.chart?.result?.[0]?.meta?.regularMarketPrice ?? null;
-  } catch {
-    return null;
+    if (resp.status === 404) return { kind: "gone" };
+    if (!resp.ok) return { kind: "error", reason: `HTTP ${resp.status}` };
+    const data = (await resp.json()) as { chart?: { result?: Array<{ meta?: YahooQuote }> | null; error?: { code?: string } | null } };
+    const price = data.chart?.result?.[0]?.meta?.regularMarketPrice;
+    if (price) return { kind: "price", price };
+    if (data.chart?.error?.code === "Not Found") return { kind: "gone" };
+    return { kind: "error", reason: "no price in response" };
+  } catch (e) {
+    return { kind: "error", reason: e instanceof Error ? e.message : "fetch failed" };
   }
 }
 
@@ -57,11 +66,15 @@ export async function updateUsAdrs(): Promise<{ rowsIn: number; rowsError?: numb
 
   let updated = 0;
   let errors = 0;
+  const gone: string[] = [];
+  const failed: string[] = [];
 
   for (const adr of adrs) {
     try {
-      const adrPriceUsd = await fetchAdrPrice(adr.adrSymbol);
-      if (!adrPriceUsd) { errors++; continue; }
+      const res = await fetchAdrPrice(adr.adrSymbol);
+      if (res.kind === "gone") { gone.push(adr.adrSymbol); continue; }
+      if (res.kind === "error") { errors++; failed.push(`${adr.adrSymbol} (${res.reason})`); continue; }
+      const adrPriceUsd = res.price;
 
       const adrPriceInr = adrPriceUsd * usdInr;
 
@@ -99,14 +112,18 @@ export async function updateUsAdrs(): Promise<{ rowsIn: number; rowsError?: numb
         },
       });
       updated++;
-    } catch {
+    } catch (e) {
       errors++;
+      failed.push(`${adr.adrSymbol} (${e instanceof Error ? e.message : "update failed"})`);
     }
   }
 
   return {
     rowsIn: updated,
     rowsError: errors,
-    notes: `ADR prices: ${updated} updated at USD/INR ${usdInr?.toFixed(2)}.`,
+    notes:
+      `ADR prices: ${updated} updated at USD/INR ${usdInr?.toFixed(2)}.` +
+      (gone.length ? ` ${gone.length} skipped, no data on Yahoo (delisted?): ${gone.join(", ")} - set active=false.` : "") +
+      (failed.length ? ` Failed: ${failed.join("; ")}.` : ""),
   };
 }

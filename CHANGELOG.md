@@ -1,6 +1,10 @@
 # Changelog — IPOpulse
 
-## 2026-11-21 (latest) · lot size and issue size for fresh IPOs (NOT yet deployed)
+## 2026-12-04 (latest) · us_adrs names its failures and skips delisted symbols (NOT deployed, NOT yet reviewed)
+
+- `us_adrs` was "partial" every day from 2026-10-12 because 3 of 12 ADR symbols (TTM, WNS, IPRU) are delisted on Yahoo ("No data found") and were counted as errors, with no symbol named. Data fix already applied to the live DB (rows set inactive, see COMMS 2026-12-04). Code fix: `fetchAdrPrice` now returns price / gone (HTTP 404 or error code Not Found) / error with a reason; a gone symbol is skipped and named in the notes ("set active=false"), real failures stay errors and are named. New `tests/unit/us-adrs.spec.ts` (3 tests); suite 251 pass, tsc and eslint clean. Needs an independent review and a named deploy go; IPOpulse now runs on Hetzner and the deploy tooling still targets AWS.
+
+## 2026-11-21 · lot size and issue size for fresh IPOs (NOT yet deployed)
 
 - `nse_ipo_static_details` now takes candidates newest first (was oldest first). Cause found in prod: 115 IPOs lacked a lot size (64 with an NSE symbol); the job takes 40 per night, the oldest 36 or so have no issueInfo on NSE and came back empty every night ("4 updated, 36 had no issueInfo" for 5 nights running), so the 3 IPOs open on 19 Nov (ids 9733 to 9758, behind 60 older candidates) never got a lot size or issue size and showed "-" on `/ipo`. Same starvation pattern as `bse_listing_sync` (f869f08). New `tests/unit/nse-ipo-static-details.spec.ts` (2 tests); full suite 240 pass, tsc and eslint clean. Independent review (SHIP WITH FIXES) applied: 3/4 of the batch is newest-first and 1/4 is a daily-rotating window over older rows, so old fillable rows are not starved either; a row with registrar/lead managers but no lot size (Ardee, Xtranet, Aastha, CSM, re-updated every night) no longer counts as updated; NSE errors are logged with the symbol; stale header comment fixed. Tests now use an in-memory prisma that honours orderBy/skip/take and fake timers, and fail if the old oldest-first order is put back (checked). Suite 242 pass. After deploy: next 22:00 UTC run should update the open IPOs; check `lot_size` for Crystal Crop, Mahanadi, Watrana.
 
