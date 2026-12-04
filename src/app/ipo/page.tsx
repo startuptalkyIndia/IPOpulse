@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { IpoTable } from "@/components/ipo/IpoTable";
 import { IpoHubOnboarding } from "@/components/ipo/IpoHubOnboarding";
 import { NextExpectedIpo } from "@/components/ipo/NextExpectedIpo";
+import { nextOpeningText } from "@/lib/next-opening";
 import { fetchExpectedIpos } from "@/lib/expected-ipos";
 import { TrendingUp, Clock, CheckCircle2, ArrowRight } from "lucide-react";
 
@@ -108,7 +109,7 @@ export default async function IpoHub() {
             View all <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
-        <IpoTable ipos={live} emptyText="No IPOs open right now — check Upcoming for what's coming next." />
+        <IpoTable ipos={live} emptyText={nextOpeningText(upcoming)} />
       </section>
 
       {/* Upcoming */}
