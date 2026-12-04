@@ -202,7 +202,7 @@ describe("fetchGmpRows failover", () => {
         : ok("<html><body><table><thead><tr><th>IPO</th></tr></thead><tbody></tbody></table></body></html>"),
     );
     vi.stubGlobal("fetch", fetchMock);
-    expect(await fetchGmpRows()).toEqual({ source: "ipowatch", rows: [] });
+    expect(await fetchGmpRows()).toEqual({ source: "ipowatch", rows: [], failures: [] });
   });
 
   it("an empty feed does not hide rows from the next source", async () => {
@@ -220,6 +220,26 @@ describe("fetchGmpRows failover", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     expect((await fetchGmpRows()).source).toBe("ipoji");
+  });
+
+  it("reports a dead preferred source in failures even when the fallback answers (the 2026-12-04 outage: ipowatch 404, ipoji quiet)", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) =>
+      String(url).includes("ipowatch")
+        ? new Response("", { status: 404 })
+        : ok("<html><body><table><thead><tr><th>IPO</th></tr></thead><tbody></tbody></table></body></html>"),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("ipoji");
+    expect(res.rows).toEqual([]);
+    expect(res.failures).toEqual(["ipowatch: HTTP 404"]);
+  });
+
+  it("a fallback that returns rows still reports the failed first source", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => (String(url).includes("ipowatch") ? new Response("", { status: 404 }) : ok(fixture("gmp-ipoji.html")))));
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("ipoji");
+    expect(res.failures).toEqual(["ipowatch: HTTP 404"]);
   });
 
   it("throws with every reason when all sources fail, so the heartbeat flags it", async () => {

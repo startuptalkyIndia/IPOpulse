@@ -132,7 +132,7 @@ export function parseIpoWatch(html: string): GmpRow[] {
 }
 
 /**
- * ipowatch.in JSON feed (GET /api/ipo/GetIpoGMPHistory). The site moved to a
+ * ipowatch.in JSON feed (GET /server/api/ipo/GetIpoGMPHistory; moved from /api/ipo/... on 2026-12-04). The site moved to a
  * client-rendered Next.js app on ~2026-11-06: the HTML now ships no table (just
  * "Loading GMP data..."), so parseIpoWatch above reads nothing. The page itself
  * fetches this feed, with the same columns the old table had:
@@ -213,7 +213,7 @@ export const SOURCES: GmpSource[] = [
  * otherwise every lull in the IPO calendar pages the heartbeat for nothing.
  * Only when every source is broken does this throw.
  */
-export async function fetchGmpRows(): Promise<{ source: string; rows: GmpRow[] }> {
+export async function fetchGmpRows(): Promise<{ source: string; rows: GmpRow[]; failures: string[] }> {
   const failures: string[] = [];
   let healthyEmpty: string | null = null;
   for (const src of SOURCES) {
@@ -235,14 +235,14 @@ export async function fetchGmpRows(): Promise<{ source: string; rows: GmpRow[] }
       if (failures.length) {
         console.warn(`[gmp-tracker] fell back to ${src.name} — ${failures.join("; ")}`);
       }
-      return { source: src.name, rows };
+      return { source: src.name, rows, failures };
     } catch (err) {
       failures.push(`${src.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   if (healthyEmpty) {
     if (failures.length) console.warn(`[gmp-tracker] no GMPs listed (${healthyEmpty}); other sources broken — ${failures.join("; ")}`);
-    return { source: healthyEmpty, rows: [] };
+    return { source: healthyEmpty, rows: [], failures };
   }
   throw new Error(`All ${SOURCES.length} GMP sources failed — ${failures.join("; ")}`);
 }

@@ -8,7 +8,7 @@
 
 // One authoritative stop-word list (union of the two former copies).
 const STOP_WORDS =
-  /\b(limited|ltd|pvt|private|public|company|industries|technologies|corporation|corp|holdings|the|ipo)\b\.?/g;
+  /\b(limited|ltd|pvt|private|public|company|industries|technologies|corporation|corp|holdings|the|and|ipo)\b\.?/g;
 
 /** Normalize a company/IPO name for comparison. */
 export function normalizeCompanyName(name: string): string {

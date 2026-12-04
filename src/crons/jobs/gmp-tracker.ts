@@ -25,7 +25,7 @@ import { normalizeCompanyName as normalize } from "@/lib/ipo-name-match";
 import { fetchGmpRows } from "@/lib/scrapers/gmp-sources";
 
 export async function trackGmp(): Promise<IngestionResult> {
-  const { source, rows: scraped } = await fetchGmpRows();
+  const { source, rows: scraped, failures } = await fetchGmpRows();
 
   // Candidate IPOs: not yet listed/withdrawn, opening within ±45 days
   const windowStart = new Date(Date.now() - 45 * 86400000);
@@ -130,7 +130,9 @@ export async function trackGmp(): Promise<IngestionResult> {
   );
   return {
     rowsIn: upserted,
-    rowsError: 0,
-    notes: `source=${source}; ${upserted}/${scraped.length} matched+saved${created ? `; ${created} BSE SME IPOs created` : ""}${manualSkipped ? `; ${manualSkipped} manual GMP preserved` : ""}${unmatched ? `; unmatched: ${unmatchedNames.join(", ")}${unmatched > 5 ? "…" : ""}` : ""}`,
+    // A source that errored is a failure to show, even when another source answered: a dead preferred
+    // source hid behind a quiet fallback for 12 days (2026-11-23 to 2026-12-04).
+    rowsError: failures.length,
+    notes: `source=${source}; ${upserted}/${scraped.length} matched+saved${created ? `; ${created} BSE SME IPOs created` : ""}${manualSkipped ? `; ${manualSkipped} manual GMP preserved` : ""}${unmatched ? `; unmatched: ${unmatchedNames.join(", ")}${unmatched > 5 ? "…" : ""}` : ""}${failures.length ? `; SOURCES FAILED: ${failures.join("; ")}` : ""}`,
   };
 }
