@@ -3,14 +3,12 @@ export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Trash2, Ban } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ModerationActions } from "./ModerationActions";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export default async function CommunityModerationPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   const recent = await prisma.comment.findMany({
     orderBy: { createdAt: "desc" },

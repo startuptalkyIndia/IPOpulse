@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { validateCommentBody, checkRateLimit } from "@/lib/community";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 const schema = z.object({
   targetType: z.enum(["ipo", "stock"]),
@@ -59,7 +60,8 @@ export async function DELETE(request: Request) {
   const c = await prisma.comment.findUnique({ where: { id } });
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const isAdmin = role === "admin" || role === "superadmin";
+  // JWT role is only a pre-filter; the live admin_users row decides (a demoted admin keeps a valid token).
+  const isAdmin = (role === "admin" || role === "superadmin") && (await isLiveAdmin());
   if (c.userId !== userId && !isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { analyzeDrhpViaClaudeCli } from "@/lib/drhp-analyzer";
 import { persistAnalysis } from "@/crons/jobs/drhp-analyze";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 /**
  * Admin force-reanalyze a specific IPO's DRHP via Claude CLI.
@@ -10,9 +10,7 @@ import { persistAnalysis } from "@/crons/jobs/drhp-analyze";
  * POST body: { slug: "tata-capital-ipo" }
  */
 async function adminGuard() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  return role === "admin" || role === "superadmin";
+  return isLiveAdmin();
 }
 
 export async function POST(request: Request) {

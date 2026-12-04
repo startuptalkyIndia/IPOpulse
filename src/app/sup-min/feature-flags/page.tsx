@@ -3,10 +3,10 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ToggleRight } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { seedFlagDefinitions } from "@/lib/feature-flags";
 import { FlagToggle } from "./FlagToggle";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 const CATEGORY_META: Record<string, { label: string; color: string }> = {
   community: { label: "Community", color: "bg-blue-100 text-blue-800" },
@@ -18,9 +18,7 @@ const CATEGORY_META: Record<string, { label: string; color: string }> = {
 };
 
 export default async function FeatureFlagsPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   // Ensure flags exist
   await seedFlagDefinitions();

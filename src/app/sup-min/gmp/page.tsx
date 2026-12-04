@@ -1,18 +1,16 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { GmpEntryForm } from "./GmpEntryForm";
 import { ListingEntryForm } from "./ListingEntryForm";
 import { SubscriptionEntryForm } from "./SubscriptionEntryForm";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminGmpPage() {
-  const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (role !== "admin" && role !== "superadmin") redirect("/sup-min");
+  if (!(await isLiveAdmin())) redirect("/sup-min");
 
   const activeIpos = await prisma.ipo.findMany({
     where: { status: { in: ["upcoming", "live", "closed"] } },

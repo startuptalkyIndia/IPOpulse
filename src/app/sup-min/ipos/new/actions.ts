@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { maybePingSitemap } from "@/lib/seo-ping";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 
 function slugify(name: string): string {
   return name
@@ -40,8 +41,7 @@ function parseOptionalStr(val: FormDataEntryValue | null): string | null {
 
 export async function saveIpoEntry(formData: FormData) {
   const session = await auth();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  if (!session?.user?.email || (role !== "admin" && role !== "superadmin")) {
+  if (!session?.user?.email || !(await isLiveAdmin())) {
     return { ok: false, error: "Forbidden" };
   }
 
