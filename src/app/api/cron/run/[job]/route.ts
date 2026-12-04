@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { isLiveAdmin } from "@/lib/admin-live-guard";
 import { availableJobs } from "@/crons/scheduler";
 import { runIngestion } from "@/crons/runIngestion";
 
@@ -20,9 +20,7 @@ export async function POST(
   const secretOk = !!cronSecret && !!authHeader && safeEqual(authHeader, `Bearer ${cronSecret}`);
 
   if (!secretOk) {
-    const session = await auth();
-    const role = (session?.user as { role?: string } | undefined)?.role;
-    if (role !== "admin" && role !== "superadmin") {
+    if (!(await isLiveAdmin())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
