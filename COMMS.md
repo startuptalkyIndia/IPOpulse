@@ -1,3 +1,7 @@
+## 2026-12-05 IST - Consent gate OFF review fixes (branch consent-gate-off-20261205, NOT merged, NOT deployed)
+
+Route audit: signed-in and token areas are /my/* (proxy.ts-gated), /advisor/*, /account/*, /sup-min/*, plus /login, /signin, /signup, /register, /embed and /api; ALL are in `src/lib/plausible-paths.ts`, which feeds Plausible's exclusions build (`script.exclusions.js` + `data-exclude`), so a client-side move from a public page into them is not counted (new test uses Plausible's own matcher on the real folder tree). /r is a redirect route handler, /become-an-advisor is a public form page. GA4 stays on `thirdPartyConsent` (off while the gate is off). Fixed: privacy sentence ('without cookies or personal data' removed). Tests render the real loader and walk the real folders.
+
 ## 2026-12-05 IST: consent gate OFF, temporary (founder: "stop consent gate for all products until I ask"; branch consent-gate-off-20261205, not merged, not deployed)
 - **What:** no cookie popup and no "Cookie settings" link; our own cookieless Plausible (pro.talkytools.com) loads on public pages without a click. Admin, signed-in and token pages stay excluded as before. Files: src/lib/consent-control.ts, banner, footer link, AnalyticsGate, GoogleAnalytics (GA4 kept OFF: loads only with the gate ON and a real Accept), privacy page sentence.
 - **The ONE switch:** `CONSENT_GATE_ENABLED` in `src/lib/consent-control.ts`. `false` = shipped state. Flip to `true` and rebuild to restore today's behaviour exactly (banner shown, analytics only after Accept). No env variable.

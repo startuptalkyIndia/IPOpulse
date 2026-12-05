@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { isPrivatePath } from "@/lib/plausible-paths";
+import { isPrivatePath, plausibleExclude } from "@/lib/plausible-paths";
+import { readdirSync, statSync } from "node:fs";
 import { CONSENT_GATE_ENABLED, analyticsConsent, analyticsConsentWith, thirdPartyConsent, thirdPartyConsentWith } from "@/lib/consent-control";
 
 // TEMPORARY consent gate switch (founder 2026-12-05). Gate OFF = no popup, cookieless Plausible loads on public pages.
@@ -10,7 +11,7 @@ const DOMAIN = "ipopulse.talkytools.com";
 
 type Script = { id: string; src: string; attrs: Record<string, string>; setAttribute: (k: string, v: string) => void };
 // Same fake browser as plausible tests: useEffect runs at once, document records appended scripts. One shared document = "one page".
-async function mount(appended: Script[], consent: () => boolean) {
+async function mount(appended: Script[], consent: () => boolean, exclude?: string) {
   vi.resetModules();
   vi.doMock("react", () => ({ useEffect: (fn: () => void) => fn() }));
   vi.stubEnv("NEXT_PUBLIC_PLAUSIBLE_DOMAIN", DOMAIN);
@@ -22,7 +23,7 @@ async function mount(appended: Script[], consent: () => boolean) {
     head: { appendChild: (el: Script) => appended.push(el) },
   });
   const { Analytics } = await import("@/lib/_shared/analytics/Analytics");
-  Analytics({ hasConsent: consent });
+  Analytics({ hasConsent: consent, exclude });
 }
 // The decision AnalyticsGate makes: !onPrivate && analyticsConsent(realConsent)
 const gateDecision = (enabled: boolean, path: string, real: boolean) => !isPrivatePath(path) && analyticsConsentWith(enabled, real);
@@ -84,5 +85,40 @@ describe("GA4 stays off while the gate is off", () => {
     const g = read("src/components/GoogleAnalytics.tsx");
     expect(g).toContain('thirdPartyConsent(hasConsent("analytics"))');
     expect(g).not.toMatch(/setConsented\(hasConsent\(/);
+  });
+});
+
+// The exact path matcher Plausible's exclusions build uses (copied from https://pro.talkytools.com/js/script.exclusions.js).
+const plausibleExcludes = (list: string, pathname: string) =>
+  list.split(",").some((t) => pathname.match(RegExp("^" + t.trim().replace(/\*\*/g, ".*").replace(/([^\.])\*/g, "$1[^\\s/]*") + "/?$")));
+
+describe("private routes on the real route tree (review 2026-12-05)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock("react"); vi.unstubAllEnvs(); });
+  it("every page under the signed-in and admin folders is excluded, also for a client-side move (Plausible's own matcher)", () => {
+    const urls: string[] = ["/sup-min", "/my", "/advisor", "/account", "/api", "/api/x", "/login", "/signin", "/signup", "/register", "/embed", "/embed/x"];
+    const walk = (d: string, base: string) => { for (const n of readdirSync(d)) { const f = `${d}/${n}`; if (statSync(f).isDirectory()) { const seg = n.replace(/^\[.*\]$/, "42"); urls.push(`${base}/${seg}`); walk(f, `${base}/${seg}`); } } };
+    walk("src/app/sup-min", "/sup-min");
+    walk("src/app/my", "/my");
+    walk("src/app/advisor", "/advisor");
+    walk("src/app/account", "/account");
+    expect(urls.length).toBeGreaterThan(1);
+    for (const u of urls) {
+      expect(isPrivatePath(u), u).toBe(true);
+      expect(plausibleExcludes(plausibleExclude(), u), u).toBe(true);
+    }
+  });
+  it("public pages stay counted", () => {
+    for (const u of ["/", "/ipo", "/ipo/some-ipo", "/ticker/x", "/screener", "/pricing", "/become-an-advisor", "/privacy", "/learn/x", "/news"]) {
+      expect(isPrivatePath(u), u).toBe(false);
+      expect(plausibleExcludes(plausibleExclude(), u), u).toBe(false);
+    }
+  });
+  it("the real loader sets the exclusions build and data-exclude, once", async () => {
+    const appended: Script[] = [];
+    await mount(appended, () => true, plausibleExclude());
+    await mount(appended, () => true, plausibleExclude());
+    expect(appended).toHaveLength(1);
+    expect(appended[0].src).toMatch(/\/js\/script\.exclusions\.js$/);
+    expect(appended[0].attrs["data-exclude"]).toContain("/**");
   });
 });

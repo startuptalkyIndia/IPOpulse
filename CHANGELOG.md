@@ -1,3 +1,7 @@
+## 2026-12-05 IST - fix: privacy wording and route-audit tests for the consent gate switch (not deployed, branch consent-gate-off-20261205)
+
+- Privacy page sentence reworded; tests cover the real private route tree and the real loader.
+
 # Changelog — IPOpulse
 
 ## 2026-12-05 IST · Plausible analytics wired after consent (branch plausible-all-20261205, not merged, not deployed)

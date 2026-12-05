@@ -20,7 +20,7 @@ export default function PrivacyPage() {
             <li><strong>Activity you create</strong>: watchlist items, IPO applications you track.</li>
             <li><strong>Newsletter subscription</strong>: email + preferences if you subscribe.</li>
             <li><strong>Technical</strong>: IP, browser, and pages visited — for security and analytics.</li>
-            <li><strong>Page views</strong>: We count page views with our own cookieless analytics, without cookies or personal data, and without a popup.</li>
+            <li><strong>Page views</strong>: We count page views on our public pages with our own analytics, which runs on our own server and does not use cookies.</li>
           </ul>
         </section>
 
