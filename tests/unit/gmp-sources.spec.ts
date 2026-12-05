@@ -218,6 +218,35 @@ describe("parseInvestorGain", () => {
     expect(() => parseInvestorGain("<table><tr><td>nothing labelled</td></tr></table>")).toThrow(/no labelled IPO rows/);
   });
 
+  it("throws, instead of reading as a quiet market, when the status badge markup changes (every row would be skipped as 'listed')", () => {
+    const html = fixture("gmp-investorgain.html").replace(/class="badge /g, 'class="pill ');
+    expect(() => parseInvestorGain(html)).toThrow(/none of \d+ IPO rows could be read/);
+  });
+
+  it("throws when the GMP cell no longer wraps the premium in <b>", () => {
+    const html = fixture("gmp-investorgain.html").replace(/<b>(-?[\d.,]+|--)<\/b>/g, "<strong>$1</strong>");
+    expect(() => parseInvestorGain(html)).toThrow(/none of \d+ IPO rows could be read/);
+  });
+
+  it("throws when the name link changes", () => {
+    const html = fixture("gmp-investorgain.html").replace(/href="\/gmp\//g, 'href="/ipo-gmp/');
+    expect(() => parseInvestorGain(html)).toThrow(/none of \d+ IPO rows could be read/);
+  });
+
+  it("does not throw on a normal quiet day: IPOs listed, every GMP an explicit '--'", () => {
+    expect(parseInvestorGain(row("--"))).toEqual([]);
+  });
+
+  it("does not throw when only listed rows (no U/O/C badge) sit beside one readable '--' row", () => {
+    const listed = `<tr><td data-label="Name"><a href="/gmp/y-ipo/2/" title="Y">Y Ltd</a> <span class="text-success">L@120</span></td><td data-label="GMP">&#8377;<b>--</b></td><td data-label="Open">1-Nov</td><td data-label="Close">3-Nov</td></tr>`;
+    expect(parseInvestorGain(row("--").replace("<tbody>", `<tbody>${listed}`))).toEqual([]);
+  });
+
+  it("keeps an apostrophe and an ampersand in a name (entities are decoded, not deleted)", () => {
+    const html = row("7").replace("X Ltd", "Dr. Agarwal&#39;s Health &amp; Co");
+    expect(parseInvestorGain(html)[0].name).toBe("Dr. Agarwal's Health & Co");
+  });
+
   it("throws when a required column disappears", () => {
     const noClose = row("7").replace(/<td data-label="Close">[^<]*<\/td>/, "");
     expect(() => parseInvestorGain(noClose)).toThrow(/columns are missing/);

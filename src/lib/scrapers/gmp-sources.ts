@@ -197,6 +197,18 @@ export function parseIpoji(html: string): GmpRow[] {
   return rows;
 }
 
+/** Decode the entities a company name can carry. (stripTags deletes numeric entities, which turns "Agarwal&#39;s" into "Agarwals".) */
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+}
+
 /**
  * investorgain.com live GMP report (server-rendered table; reachable from the Hetzner host, which
  * Cloudflare blocks for ipowatch since the 2026-12-04 move). Cells carry `data-label`, so they are
@@ -213,6 +225,7 @@ export function parseInvestorGain(html: string): GmpRow[] {
   const STATUS: Record<string, string> = { U: "Upcoming", O: "Open", C: "Closed" };
   const rows: GmpRow[] = [];
   let labelledRows = 0;
+  let understood = 0;
   for (const tr of html.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
     const cells = new Map<string, string>();
     for (const td of tr.match(/<td[\s\S]*?<\/td>/g) ?? []) {
@@ -230,7 +243,9 @@ export function parseInvestorGain(html: string): GmpRow[] {
     }
     labelledRows++;
 
-    const name = stripTags(nameCell.match(/<a [^>]*href="\/gmp\/[^"]*"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "");
+    const name = decodeEntities((nameCell.match(/<a [^>]*href="\/gmp\/[^"]*"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "").replace(/<[^>]+>/g, " "))
+      .replace(/\s+/g, " ")
+      .trim();
     const badges = [...nameCell.matchAll(/<span class="badge[^"]*">([\s\S]*?)<\/span>/g)].map((m) => stripTags(m[1]));
     const code = badges.find((b) => /^[UOC]$/.test(b));
     if (!name || !code) continue; // listed (or unrecognised) — not a pre-listing premium
@@ -238,7 +253,10 @@ export function parseInvestorGain(html: string): GmpRow[] {
     // The premium is the first <b> of the GMP cell: "7", "2.5", "-5" or "--" (none quoted yet). Never
     // regex the whole cell: "₹ -- (0.00%)" would read as a premium of 0.00.
     const gmpText = stripTags(gmpCell.match(/<b>([\s\S]*?)<\/b>/)?.[1] ?? "").replace(/[₹,\s]/g, "").replace(/[−–]/g, "-");
-    if (!/^[+-]?\d+(?:\.\d+)?$/.test(gmpText)) continue;
+    const hasPremium = /^[+-]?\d+(?:\.\d+)?$/.test(gmpText);
+    // A row we fully understood: a U/O/C IPO whose GMP cell is either a number or an explicit "none yet".
+    if (hasPremium || /^-{1,2}$|^—$/.test(gmpText)) understood++;
+    if (!hasPremium) continue;
 
     const day = (c: string) => stripTags(c).match(/^(\d{1,2})-([A-Za-z]{3})/);
     const o = day(openCell);
@@ -256,6 +274,10 @@ export function parseInvestorGain(html: string): GmpRow[] {
     });
   }
   if (labelledRows === 0) throw new Error("investorgain: no labelled IPO rows found (layout changed)");
+  // Rows whose name link, status badge or GMP cell we could not read are skipped one by one, so a markup
+  // change would otherwise return [] and read as a quiet market (the 2026-11-23 failure). A real page always
+  // has at least one open/upcoming/closed IPO we can fully read, with a premium or an explicit "--".
+  if (understood === 0) throw new Error(`investorgain: none of ${labelledRows} IPO rows could be read (badge, name or GMP markup changed)`);
   return rows;
 }
 
