@@ -4,7 +4,7 @@
 
 # Changelog — IPOpulse
 
-## 2026-12-05 (latest) · 20-day log review: GMP source dead from production, AI error reasons, screener failures named (NOT deployed)
+## 2026-12-05 (latest) · 20-day log review: GMP source dead from production, AI error reasons, screener failures named (DEPLOYED 2026-12-06 00:27 IST as 94bcc9a; GMP fix awaits its first run, about 04:20 IST)
 
 Read `ingestion_runs` for the last 20 days, the fleet digest, and the live container log. Findings and what was done:
 
@@ -21,7 +21,7 @@ Read `ingestion_runs` for the last 20 days, the fleet digest, and the live conta
 
 Own Plausible server (pro.talkytools.com), site `ipopulse.talkytools.com`. Loads only after the visitor accepts analytics; never on admin, signed-in or token pages. Details in COMMS.md.
 
-## 2026-12-04 · Embed widget: builder + framing fix + no site chrome (NOT deployed; independently reviewed)
+## 2026-12-04 · Embed widget: builder + framing fix + no site chrome (DEPLOYED 2026-12-06 with 94bcc9a, incl. /embed/subscription; nginx X-Frame-Options exemption still pending)
 
 - **Bug found:** the live `/embed/gmp` could not be framed by other sites (app sent `X-Frame-Options: SAMEORIGIN`, nginx adds `frame-ancestors 'self'`), so the "embed on your blog" widget was blank everywhere but our own page. Fixed in `next.config.ts` for `/embed/*` only (no XFO, `frame-ancestors *`); everything else stays same-origin. nginx must also exempt `/embed/` (see TASKS) or it stays blank after deploy.
 - **Second bug found by the reviewer:** `/embed/gmp` was a page, so the root layout wrapped it with the site nav, market ticker, footer, cookie banner, feedback widget and analytics inside the iframe, plus a nested `<html>`. It is now a route handler returning plain HTML (`src/app/embed/gmp/route.ts` + `src/lib/embed-render.ts`); all names are HTML-escaped, slugs URL-encoded.
