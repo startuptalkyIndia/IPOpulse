@@ -6,13 +6,14 @@
 import { useEffect, useState } from "react";
 import Script from "next/script";
 import { hasConsent } from "@/components/CookieConsent";
+import { thirdPartyConsent } from "@/lib/consent-control";
 
 export function GoogleAnalytics() {
   const gaId = process.env.NEXT_PUBLIC_GA4_ID;
   const [consented, setConsented] = useState(false);
   useEffect(() => {
-    setConsented(hasConsent("analytics"));
-    const onChange = () => setConsented(hasConsent("analytics"));
+    setConsented(thirdPartyConsent(hasConsent("analytics")));
+    const onChange = () => setConsented(thirdPartyConsent(hasConsent("analytics")));
     window.addEventListener("consent-updated", onChange);
     return () => window.removeEventListener("consent-updated", onChange);
   }, []);

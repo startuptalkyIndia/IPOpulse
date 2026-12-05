@@ -1,3 +1,10 @@
+## 2026-12-05 IST: consent gate OFF, temporary (founder: "stop consent gate for all products until I ask"; branch consent-gate-off-20261205, not merged, not deployed)
+- **What:** no cookie popup and no "Cookie settings" link; our own cookieless Plausible (pro.talkytools.com) loads on public pages without a click. Admin, signed-in and token pages stay excluded as before. Files: src/lib/consent-control.ts, banner, footer link, AnalyticsGate, GoogleAnalytics (GA4 kept OFF: loads only with the gate ON and a real Accept), privacy page sentence.
+- **The ONE switch:** `CONSENT_GATE_ENABLED` in `src/lib/consent-control.ts`. `false` = shipped state. Flip to `true` and rebuild to restore today's behaviour exactly (banner shown, analytics only after Accept). No env variable.
+- **Nothing else that needs consent loads while the gate is off.** A visitor with an old stored Accept does not count for anything except our own cookieless Plausible.
+- **Tests:** tests/unit/consent-gate-off.spec.ts: gate off (no popup, loads once on a public path, never on a private path, no second script, third-party stays off) and gate on (today's behaviour).
+- **Privacy text:** one sentence added saying page views are counted with our own cookieless analytics, no cookies or personal data, no popup. Re-check the wording when the gate is switched back on.
+
 ## 2026-12-05 IST - Plausible wired, consent-gated (branch plausible-all-20261205, NOT merged, NOT deployed)
 
 Founder "set plausible for all products". Spec: own Plausible (https://pro.talkytools.com), site `ipopulse.talkytools.com`, loads ONLY after the visitor accepts analytics, never on admin / signed-in / one-time-token pages, CSP allows pro.talkytools.com, public build args in Dockerfile and compose (no new server .env key).

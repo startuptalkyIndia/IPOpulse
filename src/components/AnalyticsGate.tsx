@@ -10,12 +10,13 @@ import { usePathname } from "next/navigation";
 import { Analytics } from "@/lib/_shared/analytics/Analytics";
 import { hasConsent } from "@/components/CookieConsent";
 import { isPrivatePath, plausibleExclude } from "@/lib/plausible-paths";
+import { analyticsConsent } from "@/lib/consent-control";
 
 export function AnalyticsGate() {
   const [round, setRound] = useState(0);
   useEffect(() => {
     const onChange = () => {
-      if (!hasConsent("analytics") && document.getElementById("plausible-analytics")) {
+      if (!analyticsConsent(hasConsent("analytics")) && document.getElementById("plausible-analytics")) {
         window.location.reload();
         return;
       }
@@ -42,7 +43,7 @@ export function AnalyticsGate() {
       /* storage blocked: nothing to ignore */
     }
   }, [onPrivate]);
-  return <Analytics key={round} hasConsent={() => !onPrivate && hasConsent("analytics")} exclude={plausibleExclude()} />;
+  return <Analytics key={round} hasConsent={() => !onPrivate && analyticsConsent(hasConsent("analytics"))} exclude={plausibleExclude()} />;
 }
 
 export default AnalyticsGate;

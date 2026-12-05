@@ -24,6 +24,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { CONSENT_GATE_ENABLED } from "@/lib/consent-control"
 
 const STORAGE_KEY = "tt-cookie-consent-v2"
 const POLICY_VERSION = "2026-05-25"
@@ -112,7 +113,7 @@ export function CookieConsent() {
     window.dispatchEvent(new CustomEvent("consent-updated", { detail: state }))
   }
 
-  if (!show) return null
+  if (!CONSENT_GATE_ENABLED || !show) return null
 
   return (
     <div
