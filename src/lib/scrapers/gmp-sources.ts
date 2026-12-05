@@ -197,9 +197,76 @@ export function parseIpoji(html: string): GmpRow[] {
   return rows;
 }
 
+/**
+ * investorgain.com live GMP report (server-rendered table; reachable from the Hetzner host, which
+ * Cloudflare blocks for ipowatch since the 2026-12-04 move). Cells carry `data-label`, so they are
+ * read by label, not by position:
+ *   Name (link + board badge "NSE SME"/"BSE SME" + status badge U/O/C) | GMP (first <b> = rupees,
+ *   "--" when none is quoted yet) | Price (upper band) | Open | Close ("9-Dec", or "4-Dec GMP: 15"
+ *   once the day's GMP is shown) | ...
+ * Listed IPOs carry no U/O/C badge (the listing gain is shown instead), and a post-listing number is
+ * not a grey-market premium, so those rows are skipped. Throws when the structure is not recognised
+ * (no table, e.g. a Cloudflare block page, or no labelled rows) per the GmpSource contract.
+ */
+export function parseInvestorGain(html: string): GmpRow[] {
+  if (!/<table[\s>]/.test(html)) throw new Error("investorgain: GMP table not found (layout changed or block page)");
+  const STATUS: Record<string, string> = { U: "Upcoming", O: "Open", C: "Closed" };
+  const rows: GmpRow[] = [];
+  let labelledRows = 0;
+  for (const tr of html.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
+    const cells = new Map<string, string>();
+    for (const td of tr.match(/<td[\s\S]*?<\/td>/g) ?? []) {
+      const label = td.match(/data-label="([^"]*)"/)?.[1];
+      if (label) cells.set(label, td);
+    }
+    if (!cells.has("Name")) continue; // header / repeated header row
+    const cell = (prefix: string) => [...cells].find(([k]) => k.startsWith(prefix))?.[1];
+    const nameCell = cells.get("Name")!;
+    const gmpCell = cell("GMP");
+    const openCell = cell("Open");
+    const closeCell = cell("Close");
+    if (!gmpCell || !openCell || !closeCell) {
+      throw new Error("investorgain: expected GMP/Open/Close columns are missing (layout changed)");
+    }
+    labelledRows++;
+
+    const name = stripTags(nameCell.match(/<a [^>]*href="\/gmp\/[^"]*"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "");
+    const badges = [...nameCell.matchAll(/<span class="badge[^"]*">([\s\S]*?)<\/span>/g)].map((m) => stripTags(m[1]));
+    const code = badges.find((b) => /^[UOC]$/.test(b));
+    if (!name || !code) continue; // listed (or unrecognised) — not a pre-listing premium
+
+    // The premium is the first <b> of the GMP cell: "7", "2.5", "-5" or "--" (none quoted yet). Never
+    // regex the whole cell: "₹ -- (0.00%)" would read as a premium of 0.00.
+    const gmpText = stripTags(gmpCell.match(/<b>([\s\S]*?)<\/b>/)?.[1] ?? "").replace(/[₹,\s]/g, "").replace(/[−–]/g, "-");
+    if (!/^[+-]?\d+(?:\.\d+)?$/.test(gmpText)) continue;
+
+    const day = (c: string) => stripTags(c).match(/^(\d{1,2})-([A-Za-z]{3})/);
+    const o = day(openCell);
+    const c = day(closeCell);
+    const { open, close } = o && c ? parseDateRange(`${o[1]} ${o[2]} - ${c[1]} ${c[2]}`) : { open: null, close: null };
+    const price = stripTags(cell("Price") ?? "").replace(/,/g, "");
+    rows.push({
+      name,
+      gmp: parseFloat(gmpText),
+      priceBand: /^\d+(?:\.\d+)?$/.test(price) ? `₹${price}` : "",
+      openDate: open,
+      closeDate: close,
+      boardType: badges.find((b) => /^(NSE|BSE)\s*SME$/i.test(b)) ?? "Mainboard",
+      status: STATUS[code],
+    });
+  }
+  if (labelledRows === 0) throw new Error("investorgain: no labelled IPO rows found (layout changed)");
+  return rows;
+}
+
 export const SOURCES: GmpSource[] = [
-  // 2026-12-04: ipowatch moved its backend under /server (the old /api/ipo/... path now 404s, so the
-  // source silently fell back to ipoji, which quotes no GMP). Same JSON shape, same parser.
+  // 2026-12-05: investorgain first. ipowatch (same JSON, better schema) is answered with a Cloudflare
+  // "Just a moment" HTTP 403 from the Hetzner host on BOTH its old and new path, so from production it is
+  // dead and listing it first would flag the job "partial" every 4 hours. It stays as the fallback (it
+  // works from other networks), and ipoji last (it lists IPOs but quotes no premium).
+  { name: "investorgain", url: "https://www.investorgain.com/report/live-ipo-gmp/331/", parse: parseInvestorGain },
+  // ipowatch moved its backend under /server on 2026-12-04 (the old /api/ipo/... path 404s from
+  // other networks, so the source silently fell back to ipoji). Same JSON shape, same parser.
   { name: "ipowatch", url: "https://ipowatch.in/server/api/ipo/GetIpoGMPHistory", parse: parseIpoWatchApi },
   { name: "ipoji", url: "https://ipoji.com/ipo-gmp", parse: parseIpoji },
 ];
@@ -237,7 +304,9 @@ export async function fetchGmpRows(): Promise<{ source: string; rows: GmpRow[]; 
       }
       return { source: src.name, rows, failures };
     } catch (err) {
-      failures.push(`${src.name}: ${err instanceof Error ? err.message : String(err)}`);
+      // Parser errors already start with their own source name ("ipoji: GMP table not found"): do not print it twice.
+      const msg = (err instanceof Error ? err.message : String(err)).replace(new RegExp(`^${src.name}:\\s*`), "");
+      failures.push(`${src.name}: ${msg}`);
     }
   }
   if (healthyEmpty) {

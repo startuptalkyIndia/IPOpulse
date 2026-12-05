@@ -14,6 +14,7 @@ import {
   parseIpoWatch,
   parseIpoWatchApi,
   parseIpoji,
+  parseInvestorGain,
   parseSignedNumber,
   parseAbsoluteDateRange,
   fetchGmpRows,
@@ -159,98 +160,167 @@ describe("parseIpoji", () => {
   });
 });
 
+describe("parseInvestorGain", () => {
+  const rows = () => parseInvestorGain(fixture("gmp-investorgain.html"));
+  const byName = (n: string) => rows().find((r) => r.name === n);
+
+  it("reads the premium, upper band, board type and status of a mainboard IPO", () => {
+    const r = byName("Veritas Finance");
+    expect(r).toMatchObject({ gmp: 7, priceBand: "₹351", boardType: "Mainboard", status: "Upcoming" });
+  });
+
+  it("drops rows with no premium quoted: '₹ -- (0.00%)' is not a premium of 0", () => {
+    expect(byName("Aditya Creative Ornaments")).toBeUndefined();
+    expect(byName("Shree Balajee Tapes & Packaging")).toBeUndefined();
+    expect(rows().every((r) => r.gmp !== 0)).toBe(true);
+  });
+
+  it("decodes '&' in names and keeps BSE SME (the tracker auto-creates BSE SME IPOs from this)", () => {
+    expect(byName("Vishwas Refoils & Consumer")).toMatchObject({ gmp: 3, boardType: "BSE SME", status: "Open", priceBand: "₹90" });
+  });
+
+  it("keeps closed IPOs, including one badged 'Allotted' (it still has an unlisted premium)", () => {
+    expect(byName("A J Packaging")).toMatchObject({ gmp: 8, boardType: "NSE SME", status: "Closed" });
+    expect(byName("Monomark Engineering")).toMatchObject({ status: "Closed" });
+  });
+
+  it("skips listed IPOs (no U/O/C badge: the listing gain is shown instead)", () => {
+    expect(byName("Airpro Technology")).toBeUndefined();
+  });
+
+  it("reads open/close dates, also when the cell carries the day's '… GMP: 15' text", () => {
+    const r = byName("Integris Medtech")!;
+    expect(ymd(r.openDate)?.slice(5)).toBe("12-04");
+    expect(ymd(r.closeDate)?.slice(5)).toBe("12-08");
+    const u = byName("Veritas Finance")!;
+    expect(ymd(u.openDate)?.slice(5)).toBe("12-09");
+    expect(ymd(u.closeDate)?.slice(5)).toBe("12-11");
+  });
+
+  const row = (gmp: string) =>
+    `<table><tbody><tr><td data-label="Name"><a href="/gmp/x-ipo/1/" title="X">X Ltd</a> <span class="badge b">U</span></td>` +
+    `<td data-label="GMP">&#8377;<b>${gmp}</b> (1%)<br><b>1 / 2</b></td><td data-label="Price (₹)">100</td>` +
+    `<td data-label="Open">9-Dec</td><td data-label="Close">11-Dec</td></tr></tbody></table>`;
+
+  it("keeps a negative premium negative (also with a unicode minus) and reads decimals", () => {
+    expect(parseInvestorGain(row("-5"))[0].gmp).toBe(-5);
+    expect(parseInvestorGain(row("−5"))[0].gmp).toBe(-5);
+    expect(parseInvestorGain(row("2.5"))[0].gmp).toBe(2.5);
+    expect(parseInvestorGain(row("1,250"))[0].gmp).toBe(1250);
+  });
+
+  it("returns [] for a recognised table where no IPO has a premium yet (quiet market)", () => {
+    expect(parseInvestorGain(row("--"))).toEqual([]);
+  });
+
+  it("throws on a Cloudflare block page or a table it does not recognise", () => {
+    expect(() => parseInvestorGain("<html><title>Just a moment...</title></html>")).toThrow(/table not found/);
+    expect(() => parseInvestorGain("<table><tr><td>nothing labelled</td></tr></table>")).toThrow(/no labelled IPO rows/);
+  });
+
+  it("throws when a required column disappears", () => {
+    const noClose = row("7").replace(/<td data-label="Close">[^<]*<\/td>/, "");
+    expect(() => parseInvestorGain(noClose)).toThrow(/columns are missing/);
+  });
+});
+
 describe("fetchGmpRows failover", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const ok = (body: string) => new Response(body, { status: 200 });
+  const ok = (body: string) => () => new Response(body, { status: 200 });
+  const status = (code: number) => () => new Response("", { status: code });
+  const QUIET_TABLE = "<html><body><table><thead><tr><th>IPO</th></tr></thead><tbody></tbody></table></body></html>";
+  type Host = "investorgain" | "ipowatch" | "ipoji";
+  /** Fetch router keyed by site; an unlisted site answers 522. A function that throws simulates a timeout/DNS failure. */
+  const route = (routes: Partial<Record<Host, () => Response>>) =>
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
+      const host = (Object.keys(routes) as Host[]).find((h) => String(url).includes(h));
+      return host ? routes[host]!() : new Response("", { status: 522 });
+    }));
+  const IG = () => fixture("gmp-investorgain.html");
+  // A real-shaped investorgain page on a quiet day: IPOs are listed, none has a premium yet ("--").
+  const IG_QUIET =
+    `<table><tbody><tr><td data-label="Name"><a href="/gmp/x-ipo/1/" title="X">X</a> <span class="badge b">U</span></td>` +
+    `<td data-label="GMP">&#8377;<b>--</b> (0.00%)</td><td data-label="Price (₹)">100</td>` +
+    `<td data-label="Open">9-Dec</td><td data-label="Close">11-Dec</td></tr></tbody></table>`;
+  const IW = () => fixture("gmp-ipowatch-api.json");
+  const IJ = () => fixture("gmp-ipoji.html");
 
-  it("uses the first source when it works", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ok(fixture("gmp-ipowatch-api.json"))));
-    const { source, rows } = await fetchGmpRows();
-    expect(source).toBe(SOURCES[0].name);
+  it("uses the first source (investorgain) when it works, and stops there", async () => {
+    route({ investorgain: ok(IG()), ipowatch: ok(IW()), ipoji: ok(IJ()) });
+    const { source, rows, failures } = await fetchGmpRows();
+    expect(source).toBe("investorgain");
+    expect(SOURCES[0].name).toBe("investorgain");
     expect(rows.length).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("falls through to the next source on the 522 that caused this", async () => {
-    const fetchMock = vi.fn(async (url: string | URL) =>
-      String(url).includes("ipowatch")
-        ? new Response("", { status: 522 })
-        : ok(fixture("gmp-ipoji.html")),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const { source, rows } = await fetchGmpRows();
-    expect(source).toBe("ipoji");
-    expect(rows.length).toBe(4);
+  it("falls through to ipowatch when investorgain is down, and reports it", async () => {
+    route({ investorgain: status(522), ipowatch: ok(IW()) });
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("ipowatch");
+    expect(res.failures).toEqual(["investorgain: HTTP 522"]);
   });
 
-  it("falls through when a source loads but parses to zero rows (layout change)", async () => {
-    const fetchMock = vi.fn(async (url: string | URL) =>
-      String(url).includes("ipowatch")
-        ? ok("<html><body><p>we redesigned the page</p></body></html>")
-        : ok(fixture("gmp-ipoji.html")),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    expect((await fetchGmpRows()).source).toBe("ipoji");
-  });
-
-  it("a recognised feed with no premiums is a quiet market, not a failure", async () => {
-    const empty = JSON.stringify({ status: 1, result: [] });
-    const fetchMock = vi.fn(async (url: string | URL) =>
-      String(url).includes("ipowatch")
-        ? ok(empty)
-        : ok("<html><body><table><thead><tr><th>IPO</th></tr></thead><tbody></tbody></table></body></html>"),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    expect(await fetchGmpRows()).toEqual({ source: "ipowatch", rows: [], failures: [] });
-  });
-
-  it("an empty feed does not hide rows from the next source", async () => {
-    const fetchMock = vi.fn(async (url: string | URL) =>
-      String(url).includes("ipowatch") ? ok(JSON.stringify({ status: 1, result: [] })) : ok(fixture("gmp-ipoji.html")),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    expect((await fetchGmpRows()).source).toBe("ipoji");
+  it("treats a 200 Cloudflare challenge page (no table) as a broken source, not a quiet market", async () => {
+    route({ investorgain: ok("<html><title>Just a moment...</title></html>"), ipowatch: ok(IW()) });
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("ipowatch");
+    expect(res.failures[0]).toMatch(/^investorgain: GMP table not found/); // prefix printed once, not "investorgain: investorgain:"
   });
 
   it("falls through when a source throws (timeout / DNS)", async () => {
-    const fetchMock = vi.fn(async (url: string | URL) => {
-      if (String(url).includes("ipowatch")) throw new Error("fetch failed");
-      return ok(fixture("gmp-ipoji.html"));
+    route({
+      investorgain: () => { throw new Error("fetch failed"); },
+      ipowatch: ok(IW()),
     });
-    vi.stubGlobal("fetch", fetchMock);
-    expect((await fetchGmpRows()).source).toBe("ipoji");
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("ipowatch");
+    expect(res.failures).toEqual(["investorgain: fetch failed"]);
   });
 
-  it("reports a dead preferred source in failures even when the fallback answers (the 2026-12-04 outage: ipowatch 404, ipoji quiet)", async () => {
-    const fetchMock = vi.fn(async (url: string | URL) =>
-      String(url).includes("ipowatch")
-        ? new Response("", { status: 404 })
-        : ok("<html><body><table><thead><tr><th>IPO</th></tr></thead><tbody></tbody></table></body></html>"),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+  it("a recognised page with no premiums is a quiet market, not a failure", async () => {
+    route({ investorgain: ok(IG_QUIET), ipowatch: ok(JSON.stringify({ status: 1, result: [] })), ipoji: ok(QUIET_TABLE) });
+    expect(await fetchGmpRows()).toEqual({ source: "investorgain", rows: [], failures: [] });
+  });
+
+  it("an empty source does not hide rows from the next source", async () => {
+    route({ investorgain: ok(IG_QUIET), ipowatch: ok(IW()) });
+    expect((await fetchGmpRows()).source).toBe("ipowatch");
+  });
+
+  it("production on 2026-12-05: ipowatch answers 403 (Cloudflare) from the Hetzner IP, ipoji quotes nothing, investorgain carries the data", async () => {
+    route({ investorgain: ok(IG()), ipowatch: status(403), ipoji: ok(IJ()) });
+    const res = await fetchGmpRows();
+    expect(res.source).toBe("investorgain");
+    expect(res.failures).toEqual([]); // no permanent 'partial' for a source we do not need
+  });
+
+  it("the preferred source and ipowatch both broken: ipoji's quiet answer is still reported with BOTH failures (the 12-day silent outage of 2026-11-23)", async () => {
+    route({ investorgain: ok("<html><body>redesigned</body></html>"), ipowatch: status(403), ipoji: ok(QUIET_TABLE) });
     const res = await fetchGmpRows();
     expect(res.source).toBe("ipoji");
     expect(res.rows).toEqual([]);
-    expect(res.failures).toEqual(["ipowatch: HTTP 404"]);
-  });
-
-  it("a fallback that returns rows still reports the failed first source", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => (String(url).includes("ipowatch") ? new Response("", { status: 404 }) : ok(fixture("gmp-ipoji.html")))));
-    const res = await fetchGmpRows();
-    expect(res.source).toBe("ipoji");
-    expect(res.failures).toEqual(["ipowatch: HTTP 404"]);
+    expect(res.failures).toHaveLength(2);
+    expect(res.failures[1]).toBe("ipowatch: HTTP 403");
   });
 
   it("throws with every reason when all sources fail, so the heartbeat flags it", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 522 })));
+    route({});
     await expect(fetchGmpRows()).rejects.toThrow(/All \d+ GMP sources failed/);
+    await expect(fetchGmpRows()).rejects.toThrow(/investorgain: HTTP 522/);
     await expect(fetchGmpRows()).rejects.toThrow(/ipowatch: HTTP 522/);
     await expect(fetchGmpRows()).rejects.toThrow(/ipoji: HTTP 522/);
   });
 });
 
 describe("SOURCES config", () => {
+  it("lists investorgain first (the only source reachable from the production host), then ipowatch, then ipoji", () => {
+    expect(SOURCES.map((x) => x.name)).toEqual(["investorgain", "ipowatch", "ipoji"]);
+    expect(SOURCES[0].url).toBe("https://www.investorgain.com/report/live-ipo-gmp/331/");
+  });
+
   it("points ipowatch at the /server/api feed (the old /api/ipo path started returning 404 on 2026-12-04 and GMP silently stopped)", () => {
     const iw = SOURCES.find((s) => s.name === "ipowatch");
     expect(iw?.url).toBe("https://ipowatch.in/server/api/ipo/GetIpoGMPHistory");
