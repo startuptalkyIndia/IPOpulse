@@ -4,11 +4,24 @@
 
 # Changelog — IPOpulse
 
+## 2026-12-05 (latest) · 20-day log review: GMP source dead from production, AI error reasons, screener failures named (NOT deployed)
+
+Read `ingestion_runs` for the last 20 days, the fleet digest, and the live container log. Findings and what was done:
+
+- **GMP has been stale for 12 days (newest `ipo_gmp` row: 2026-11-23). Fixed in code, needs a deploy.** Root cause is bigger than the URL change logged on 12-04: from the Hetzner host **ipowatch answers a Cloudflare "Just a moment" HTTP 403 on both its old and new path** (the new path works from other networks, which is why it looked fixed). ipoji, the fallback, lists IPOs but quotes no premium, so every run saved 0 rows and, before the 12-04 change, reported "success". New primary source **investorgain.com** (server-rendered table, reachable from the host, robots.txt allows it, 6 requests/day): `parseInvestorGain` reads cells by `data-label`, skips listed IPOs and "--" (no premium quoted; naively "₹ -- (0.00%)" reads as 0), and throws on a block page or changed layout. Order is now investorgain, ipowatch, ipoji, so a healthy run no longer reports ipowatch's 403 as a failure every 4 hours. Dry run against the live page and prod IPO names: 16 rows with a premium, 12 match existing IPOs, Vishwas Refoils & Consumer (BSE SME) would be auto-created (not in the DB yet, so no duplicate), 2 upcoming mainboard IPOs not yet in our DB are skipped by design. Failure messages no longer print the source name twice.
+- **Known limitation:** investorgain gives only the upper price band, so an auto-created BSE SME IPO stores low = high (40 of 235 IPOs already do). Fix by hand in /sup-min if it matters.
+- **AI jobs: the failure reason was being thrown away.** `market_news_brief` failed 6 times (2026-11-18 to 12-04) and `next_day_preview` (3) and `daily_market_summary` (1) fell back to templated text, all with "Claude CLI exited 1: " and nothing after the colon: the CLI prints "Not logged in" / usage-limit text to stdout and leaves stderr empty, and only stderr was reported. Now stdout is used when stderr is empty. The root cause (CLI login or limit on the server) is NOT known yet and is not a code fix; the next failure will say why. Last AI failure 12-04 07:30, all runs since succeeded.
+- **`screener_deep` "3 errors" every Saturday since 11-21 with no names.** The run notes now list the failed symbols (capped at 15).
+- **`yahoo_fundamentals`: 8 symbols "not served by Yahoo" every run since 11-17.** Cause: renamed companies; our master has the new name but the old NSE symbol (e.g. GUJARAT ENERGY LIMITED still keyed GUJGASLTD; Yahoo serves GUJENERGY.NS). All 8 new tickers verified live. `scripts/remap-yahoo-symbols-20261205.ts` sets `yahoo_symbol` (dry run by default, `--apply` to write, skips on name mismatch or an existing override). **Not run on production: needs the founder's approval.**
+- **Transient, recovered, no change:** NSE HTTP 403 (Akamai) burst on 2026-12-03 and 12-04 hit `nse_ipo_subscription` (22 runs), `nse_bulk_block` (2), `nse_insider`, `nse_fii_dii`, `nse_ipo_static_details` (1 each); subscription snapshots resumed (latest 12-05 14:00). `nse_bulk_block` last ran 12-04 (failed) and runs weekdays, so Monday's run is the confirmation. `us_adrs` partial since 11-16 was the delisted-symbol fix already deployed (success 12-04).
+- **Not errors, but worth knowing:** `check_alerts` skipped 240 and `daily_digest` skipped 15 runs because email is not configured (IP-02), so no user alert or digest has been sent.
+- **Tests:** investorgain parser (10) + failover rewritten around a per-site router (9), runner stdout/stderr (2), failure note (3). Suite 308 passing, tsc clean.
+
 ## 2026-12-05 IST · Plausible analytics wired after consent (branch plausible-all-20261205, not merged, not deployed)
 
 Own Plausible server (pro.talkytools.com), site `ipopulse.talkytools.com`. Loads only after the visitor accepts analytics; never on admin, signed-in or token pages. Details in COMMS.md.
 
-## 2026-12-04 (latest) · Embed widget: builder + framing fix + no site chrome (NOT deployed; independently reviewed)
+## 2026-12-04 · Embed widget: builder + framing fix + no site chrome (NOT deployed; independently reviewed)
 
 - **Bug found:** the live `/embed/gmp` could not be framed by other sites (app sent `X-Frame-Options: SAMEORIGIN`, nginx adds `frame-ancestors 'self'`), so the "embed on your blog" widget was blank everywhere but our own page. Fixed in `next.config.ts` for `/embed/*` only (no XFO, `frame-ancestors *`); everything else stays same-origin. nginx must also exempt `/embed/` (see TASKS) or it stays blank after deploy.
 - **Second bug found by the reviewer:** `/embed/gmp` was a page, so the root layout wrapped it with the site nav, market ticker, footer, cookie banner, feedback widget and analytics inside the iframe, plus a nested `<html>`. It is now a route handler returning plain HTML (`src/app/embed/gmp/route.ts` + `src/lib/embed-render.ts`); all names are HTML-escaped, slugs URL-encoded.

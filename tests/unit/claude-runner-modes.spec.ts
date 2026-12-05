@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 const mode = { value: "subscription" as string };
 const savedKey = { value: null as string | null };
 const spawnEnvs: Array<NodeJS.ProcessEnv> = [];
-const cliBehaviour = { fail: false };
+const cliBehaviour = { fail: false, failOn: "stderr" as "stderr" | "stdout" };
 
 vi.mock("@/lib/ai-provider-setting", () => ({
   getAiProviderMode: async () => mode.value,
@@ -18,7 +18,7 @@ vi.mock("node:child_process", () => ({
     child.stdout = new EventEmitter(); child.stderr = new EventEmitter();
     child.stdin = { write: () => {}, end: () => {
       setTimeout(() => {
-        if (cliBehaviour.fail) { child.stderr.emit("data", Buffer.from("Not logged in")); child.emit("close", 1); }
+        if (cliBehaviour.fail) { child[cliBehaviour.failOn].emit("data", Buffer.from("Not logged in · Please run /login")); child.emit("close", 1); }
         else { child.stdout.emit("data", Buffer.from("cli-answer")); child.emit("close", 0); }
       }, 0);
     } };
@@ -52,7 +52,7 @@ beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
   resetApiCapForTests(); bodies = []; headers = []; spawnEnvs.length = 0;
-  mode.value = "api_first"; savedKey.value = "sk-saved-key"; cliBehaviour.fail = false;
+  mode.value = "api_first"; savedKey.value = "sk-saved-key"; cliBehaviour.fail = false; cliBehaviour.failOn = "stderr";
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -139,5 +139,16 @@ describe("existing modes unchanged", () => {
     mode.value = "api_key"; savedKey.value = null;
     await expect(callClaude(OPTS)).rejects.toThrow(/no Anthropic API key has been saved/);
     expect(spawnEnvs.length).toBe(0);
+  });
+});
+
+describe("CLI failure reporting", () => {
+  it("names the reason when the CLI prints it on STDOUT with an empty stderr (it does: 'Not logged in', usage limits). Six AI jobs failed 2026-11-18..12-04 with the message 'exited 1: ' and no cause.", async () => {
+    mode.value = "subscription"; cliBehaviour.fail = true; cliBehaviour.failOn = "stdout";
+    await expect(callClaude(OPTS)).rejects.toThrow(/Claude CLI exited 1: Not logged in/);
+  });
+  it("still reports stderr when that is where the CLI printed it", async () => {
+    mode.value = "subscription"; cliBehaviour.fail = true; cliBehaviour.failOn = "stderr";
+    await expect(callClaude(OPTS)).rejects.toThrow(/Claude CLI exited 1: Not logged in/);
   });
 });

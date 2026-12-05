@@ -23,6 +23,14 @@ Founder "set plausible for all products". Spec: own Plausible (https://pro.talky
 
 **GMP:** last GMP row in `ipo_gmp` is 2026-11-23; `gmp_tracker` has run "success, 0/0" every 4 h since 2026-12-03. Cause checked by hand: ipoji.com lists all current IPOs (Encube, Integris, Travelstack, ...) but shows "—" for GMP on every row (nothing quoted yet), so 0 rows is honest, not a parser fault. The second source, ipowatch.in JSON feed (`/api/ipo/GetIpoGMPHistory`), now returns HTTP 404 (IIS 404 page; the site itself is up), so we have one working source and no fallback. 12 IPOs are live or upcoming (7 live, 5 upcoming from 7-8 Dec) with no GMP on our pages until a source quotes one.
 
+## 2026-12-05 · 20-day log review (founder: "check logs for last 20 days and fix any error")
+- **Read:** `ingestion_runs` 20 days (42 job/status groups), FLEET_ERRORS (nothing for IPOpulse), live container log (the container is 22h old, so older app log is gone; ingestion_runs is the 20-day record), prod page smoke test (all 200).
+- **Biggest:** GMP stale since 2026-11-23. ipowatch is Cloudflare-blocked from the Hetzner IP (403 on both paths); fixed in code with investorgain as primary (570556c). Needs deploy.
+- **Also fixed in code:** AI CLI failure reason now reported (was blank), `screener_deep` names its failed symbols.
+- **Needs founder:** approval to run the Yahoo symbol remap script (8 renamed companies); deploy of the above; nginx still sends X-Frame-Options on /embed (confirmed live 2026-12-05).
+- **Correction:** my earlier note "nothing deployed" was wrong by 12-05: the server runs `973ef75`, which already includes the 12-04 GMP URL fix, IP-05 window, IP-17 and the embed builder. Not deployed: the `/embed/subscription` widget (a2ca7dc) and everything in this entry.
+- **Git:** local main is 2 ahead / 8 behind origin (another session pushed analytics, consent and admin-guard work); the only conflict in a merge simulation is TASKS.md text.
+
 ## 2026-12-04 · Embed widget was unframeable; IP-05, IP-17 (part)
 - **Found:** live `/embed/gmp` returns `X-Frame-Options: SAMEORIGIN` (app, next.config.ts) and CSP `frame-ancestors 'self'` (nginx). The "embed on your blog" widget therefore renders blank on any other site. Also the /embed FAQ claimed anonymous usage tracking that does not exist.
 - **Done (local→pushed per push log, NOT deployed):** `0ad1d76` `/embed/:path+` gets no XFO + `frame-ancestors *`, rest of site unchanged; test `tests/unit/embed-headers.spec.ts` uses Next's own path matcher and fails if the rule is loosened to `:path*` (which would also catch `/embed`). FAQ wording corrected. `bbe1302` crawler_health us_adrs window 30h→80h (IP-05). `300c6fa`/`e5b0ece` quiet-day next-opening text on /ipo and homepage tile (IP-17 part).

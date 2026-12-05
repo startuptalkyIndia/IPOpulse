@@ -195,7 +195,10 @@ function callViaCli(bin: string, opts: ClaudeCallOptions, baseEnv: NodeJS.Proces
       if (timedOut) return;
       if (stderr.trim()) console.warn("[claude-runner] CLI stderr:", stderr.slice(0, 400));
       if (code !== 0) {
-        reject(new Error(`Claude CLI exited ${code}: ${stderr.slice(0, 300)}`));
+        // The CLI prints "Not logged in", usage-limit and similar problems to STDOUT and leaves stderr
+        // empty, so reporting stderr alone gave "exited 1: " with no cause (six AI jobs, 2026-11-18..12-04).
+        const detail = (stderr.trim() || stdout.trim()).replace(/\s+/g, " ").slice(0, 300);
+        reject(new Error(`Claude CLI exited ${code}: ${detail}`));
         return;
       }
       resolve(stdout.trim());

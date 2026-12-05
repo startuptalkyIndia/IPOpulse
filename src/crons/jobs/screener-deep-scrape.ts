@@ -418,6 +418,7 @@ export async function ingestScreenerDeepFundamentals(): Promise<IngestionResult>
   console.log(`[screener-deep] Scraping ${companies.length} companies (top by mkt cap)`);
   let rowsIn = 0;
   let rowsError = 0;
+  const failedSymbols: string[] = [];
 
   for (let i = 0; i < companies.length; i++) {
     const c = companies[i];
@@ -426,6 +427,7 @@ export async function ingestScreenerDeepFundamentals(): Promise<IngestionResult>
     const data = await scrapeCompany(c.nseSymbol);
     if (!data) {
       rowsError++;
+      failedSymbols.push(c.nseSymbol);
     } else {
       const n = await persistFundamentals(c.id, data);
       rowsIn += n;
@@ -438,5 +440,17 @@ export async function ingestScreenerDeepFundamentals(): Promise<IngestionResult>
   }
 
   console.log(`[screener-deep] Complete. upserted=${rowsIn} errors=${rowsError}`);
-  return { rowsIn, rowsError };
+  return { rowsIn, rowsError, notes: failureNote(companies.length, failedSymbols) };
+}
+
+/**
+ * Names the companies that could not be scraped. The job reported "3 errors" every week from
+ * 2026-11-21 with no way to tell which; the run's notes now carry the symbols (capped so a bad
+ * night, e.g. screener.in down, cannot write a 4,000-symbol note).
+ */
+export function failureNote(total: number, failed: string[], cap = 15): string | undefined {
+  if (failed.length === 0) return undefined;
+  const shown = failed.slice(0, cap).join(", ");
+  const more = failed.length > cap ? ` (+${failed.length - cap} more)` : "";
+  return `${failed.length} of ${total} companies not scraped (screener.in returned nothing): ${shown}${more}`;
 }
