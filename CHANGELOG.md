@@ -1,3 +1,6 @@
+## 2026-12-10 (not deployed) - /api/manage-stats
+- New signed counts-only endpoint for the Manage dashboard (real accounts as signups, active PREMIUM members as paying, 12 key numbers). No schema change, read-only queries, no PII. See COMMS 2026-12-10.
+
 ## 2026-12-05 IST - fix: privacy wording and route-audit tests for the consent gate switch (not deployed, branch consent-gate-off-20261205)
 
 - Privacy page sentence reworded; tests cover the real private route tree and the real loader.
